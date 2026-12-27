@@ -89,3 +89,13 @@
 
 @media (prefers-reduced-motion: reduce) { .info-panel[open] { animation: none; } }
 .info-kv > div:has(.tel), .info-kv > div:has(.btn) { align-items: center; }
+
+/* 예매 상태: ✅ 완료 / ⬜ 아직 / 그 밖(예매 없음) */
+.status { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.status.none { padding: 0; font-weight: 400; color: #636366; }
+.status.todo { background: rgba(0, 0, 0, 0.05); color: #3a3a3c; }
+.status.todo .box { width: 13px; height: 13px; border: 2px solid #8e8e93; border-radius: 4px; }
+.status.done { background: var(--gold, #e8c27a); color: #141414; }
+.status.done svg { width: 15px; height: 15px; }
+.info-card.is-done { border-color: rgba(181, 131, 42, 0.45); background: rgba(232, 194, 122, 0.10); }
+

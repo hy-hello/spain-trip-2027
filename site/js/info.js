@@ -12,7 +12,18 @@
   const saveChecks = (c) => { try { localStorage.setItem(STORE, JSON.stringify(c)); } catch { /* 저장이 막힌 브라우저 */ } };
   let checks = loadChecks();
 
+  // 예매 '상태' 칸: 파일에 ✅로 적으면 완료, ⬜면 아직 (03-specs/04-trip-info.md)
+  const CHECK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const statusOf = (v) => (/^(✅|\[x\])/i.test(v) ? 'done' : /^(⬜|\[ \])/.test(v) ? 'todo' : 'none');
+  const statusText = (v) => v.replace(/^(✅|⬜|\[[ x]\])\s*/i, '');
+  const status = (v) => {
+    const st = statusOf(v);
+    const icon = st === 'done' ? CHECK_SVG : st === 'todo' ? '<i class="box" aria-hidden="true"></i>' : '';
+    return `<span class="status ${st}">${icon}${esc(statusText(v))}</span>`;
+  };
+
   const cell = (head, value) => {
+    if (head === '상태') return status(value);
     if (head === '번호') return `<a class="tel" href="tel:${esc(value.replace(/[^\d+]/g, ''))}">${esc(value)}</a>`;
     if (/^https:\/\/\S+$/.test(value)) return link(value, '지도 앱으로 열기').replace('<a ', '<a class="btn" ');
     return rich(value);
@@ -21,7 +32,8 @@
     if (b.head.length === 2) {
       return `<dl class="info-kv">${b.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${cell(k, v)}</dd></div>`).join('')}</dl>`;
     }
-    return b.rows.map((r) => `<div class="info-card"><p class="info-card-title">${rich(r[0])}</p><dl class="info-kv">` +
+    const si = b.head.indexOf('상태');
+    return b.rows.map((r) => `<div class="info-card${si > 0 && statusOf(r[si]) === 'done' ? ' is-done' : ''}"><p class="info-card-title">${rich(r[0])}</p><dl class="info-kv">` +
       r.slice(1).map((v, i) => (v ? `<div><dt>${esc(b.head[i + 1])}</dt><dd>${cell(b.head[i + 1], v)}</dd></div>` : '')).join('') +
       '</dl></div>').join('');
   };
@@ -42,7 +54,9 @@
     button = document.createElement('button');
     button.type = 'button';
     button.className = 'info-btn';
-    button.textContent = '정보';
+    // 동그라미 i 아이콘 + 글자 (03-specs/04-trip-info.md)
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="2"/>' +
+      '<path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.35" fill="currentColor"/></svg><span>정보</span>';
     button.setAttribute('aria-haspopup', 'dialog');
     button.hidden = true;
 

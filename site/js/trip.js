@@ -23,6 +23,9 @@
   whenReady.then((d) => {
     if (!d) return;
     document.documentElement.classList.add('family');
+    const mapEl = document.getElementById('map');
+    mapEl.setAttribute('role', 'region');
+    mapEl.setAttribute('aria-label', '여행 지도: 아래 일정의 번호와 지도 핀 번호가 같아요');
     if (d.title) {
       document.querySelector('#title h1').textContent = d.title; // 줄바꿈(\n)은 CSS에서 두 줄로
       document.title = d.title.replace(/\s*\n\s*/g, ' ');
@@ -135,9 +138,17 @@
   };
 
   // 오프닝 항로(금색 곡선)는 일정 화면에서 숨김
+  // 일정 화면에선 오프닝 항로(금색 곡선)와 잔글씨(물·동네 이름 등)를 숨겨 번호 핀이 잘 보이게
+  // (04-design/design.md '일정 화면 다듬기')
+  const QUIET_LABELS = /^(waterway_line_label|water_name_|label_|poi)/;
   const showFlightRoute = (on) => {
+    const m = map();
+    if (!m) return;
     for (const id of ['route-glow', 'route-line']) {
-      if (map()?.getLayer(id)) map().setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+      if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+    }
+    for (const l of m.getStyle().layers) {
+      if (QUIET_LABELS.test(l.id)) m.setLayoutProperty(l.id, 'visibility', on ? 'visible' : 'none');
     }
   };
 
