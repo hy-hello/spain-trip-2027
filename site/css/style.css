@@ -77,6 +77,34 @@ html, body {
 .pill[hidden] { display: none; }
 .replay { color: var(--gold); border-color: rgba(232, 194, 122, 0.4); }
 
+/* 열쇠 없이 들어온 사람에게 보이는 가운데 안내 */
+.notice {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 48px);
+  margin: 0;
+  padding: 18px 22px;
+  border: 1px solid rgba(232, 194, 122, 0.28);
+  border-radius: 18px;
+  background: var(--card);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.55;
+  text-align: center;
+  word-break: keep-all;
+  transform: translate(-50%, -50%);
+  animation: notice-in 0.7s ease both;
+}
+.notice[hidden] { display: none; }
+@keyframes notice-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+
 /* 비행기: 배경 없이 모양만 */
 .plane {
   width: 30px;
@@ -155,5 +183,5 @@ html, body {
 /* 휴대폰 '동작 줄이기' 설정 */
 @media (prefers-reduced-motion: reduce) {
   .title, .plane-shape { transition: none; }
-  .pin::after { animation: none; }
+  .pin::after, .notice { animation: none; }
 }

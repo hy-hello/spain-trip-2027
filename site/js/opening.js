@@ -18,6 +18,13 @@
   const titleEl = document.getElementById('title');
   const skipBtn = document.getElementById('skip');
   const replayBtn = document.getElementById('replay');
+  const noticeEl = document.getElementById('notice');
+
+  // 링크에 열쇠(#k=)가 있는지 — 설계도: 03-specs/03-private-details.md
+  const hasKey = /(^#|&)k=/.test(location.hash);
+
+  // 가운데 안내 카드에 마드리드 점이 가리지 않게, 지도 중심을 위로 올림
+  const finalPadding = () => (hasKey ? {} : { bottom: 240 });
 
   // 인천 → 마드리드 곡선 항로 (지구 위 최단 경로)
   const route = turf.greatCircle(turf.point(ICN), turf.point(MAD), { npoints: 400 }).geometry.coordinates;
@@ -140,7 +147,8 @@
     icnDot.remove();
     madDot.remove();
     showPlaceLabels(true);
-    map.jumpTo({ center: MADRID, zoom: MADRID_ZOOM });
+    map.jumpTo({ center: MADRID, zoom: MADRID_ZOOM, padding: finalPadding() });
+    noticeEl.hidden = hasKey;
     madridPin.addTo(map);
     titleEl.classList.add('show');
     skipBtn.hidden = true;
@@ -159,6 +167,8 @@
     // 처음 상태로 되돌림
     map.stop();
     ['dragPan', 'touchZoomRotate', 'scrollZoom', 'doubleClickZoom'].forEach((h) => map[h].disable());
+    noticeEl.hidden = true;
+    map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     map.fitBounds(routeBounds, { padding: worldPadding(), animate: false });
     madridPin.remove();
     setLine([]);
@@ -193,7 +203,7 @@
     await moveDone();
     if (!alive()) return;
     madDot.remove();
-    map.flyTo({ center: MADRID, zoom: MADRID_ZOOM, duration: TO_MADRID_MS, curve: 1.2, essential: true });
+    map.flyTo({ center: MADRID, zoom: MADRID_ZOOM, padding: finalPadding(), duration: TO_MADRID_MS, curve: 1.2, essential: true });
     await moveDone();
     if (!alive()) return;
 
