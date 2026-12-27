@@ -257,8 +257,7 @@
     replayBtn.hidden = true;
     skipBtn.hidden = false;
 
-    if (reduceMotion) return finish();
-
+    // '동작 줄이기'가 켜져 있어도 비행 장면은 보여 준다. 화면이 크게 움직이는 확대만 뺀다 (03-specs/01-opening-flight.md)
     // 1) 제목 등장
     await wait(TITLE_DELAY);
     if (!alive()) return;
@@ -269,7 +268,12 @@
     // 2) 비행
     if (!(await flyPlane(id))) return;
 
-    // 3) 도착 → 스페인 → 마드리드 확대
+    // 3) 도착 → 스페인 → 마드리드 확대 ('동작 줄이기'면 확대 없이 바로 마드리드)
+    if (reduceMotion) {
+      await wait(500);
+      if (!alive()) return;
+      return finish();
+    }
     planeEl.classList.add('gone');
     await wait(250);
     if (!alive()) return;
