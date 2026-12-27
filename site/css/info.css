@@ -99,3 +99,20 @@
 .status.done svg { width: 15px; height: 15px; }
 .info-card.is-done { border-color: rgba(181, 131, 42, 0.45); background: rgba(232, 194, 122, 0.10); }
 
+
+
+/* 따뜻한 테마 — 여행 정보 판 */
+body.day .info-panel { background: linear-gradient(180deg, #fffbf5 0%, #faf2e5 100%); color: #2b211a; }
+body.day .info-panel::backdrop { background: rgba(60, 35, 15, 0.38); }
+body.day .info-tabs { border-bottom-color: rgba(162, 72, 42, 0.12); }
+body.day .info-tabs button { color: #6b5d51; }
+body.day .info-tabs [aria-selected="true"] { background: linear-gradient(150deg, #c4603b, #9e4123); color: #fff; box-shadow: 0 4px 12px rgba(160, 70, 35, 0.3); }
+body.day .info-body h3, body.day .info-body a { color: #a2482a; }
+body.day .info-card { background: #fffdf9; border-color: #eadbc2; box-shadow: 0 1px 3px rgba(120, 80, 40, 0.06); }
+body.day .info-card.is-done { background: linear-gradient(150deg, rgba(246, 218, 158, 0.28), rgba(232, 194, 122, 0.12)); border-color: rgba(200, 150, 70, 0.5); }
+body.day .info-kv dt { color: #6b5d51; }
+body.day .info-body > .info-kv > div { border-bottom-color: rgba(162, 120, 80, 0.15); }
+body.day .status.done { background: linear-gradient(150deg, #f6da9e, #e2b05a); color: #2b211a; }
+body.day .status.todo { background: rgba(200, 100, 63, 0.1); color: #8a361c; }
+body.day .status.todo .box { border-color: #c8643f; }
+body.day .info-close { color: #6b5d51; }

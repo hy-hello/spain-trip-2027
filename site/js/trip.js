@@ -133,7 +133,7 @@
     m.addSource('day-route', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } } });
     m.addLayer({ id: 'day-route', type: 'line', source: 'day-route',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#e8c27a', 'line-width': 2, 'line-opacity': 0, 'line-opacity-transition': { duration: 450, delay: 0 },
+      paint: { 'line-color': '#c8643f', 'line-width': 2.5, 'line-opacity': 0, 'line-opacity-transition': { duration: 450, delay: 0 },
         'line-dasharray': [1.5, 2] } });
   };
 
@@ -193,7 +193,7 @@
     await sleep(reduceMotion ? 0 : day.places.length * PIN_GAP + 200);
     if (token !== drawToken) return;
     map().getSource('day-route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: day.places.map((p) => p.lnglat) } });
-    map().setPaintProperty('day-route', 'line-opacity', 0.75);
+    map().setPaintProperty('day-route', 'line-opacity', 0.8);
   };
 
   const focusPlace = (num) => {
@@ -221,9 +221,13 @@
     timeline.innerHTML = day.items.map((it) => {
       const [start, end] = it.time.split('~').map((t) => t.trim());
       const mark = it.num ? `<span class="mark num">${it.num}</span>` : '<span class="mark dot"></span>';
+      // '○○ 무료 관람' / '○○ 유료 관람' → 글자는 '○○ 관람', 뒤에 색 꼬리표 (04-design/design.md)
+      const fee = /\s(무료|유료) 관람$/.exec(it.text);
+      const text = fee ? it.text.replace(/\s(무료|유료) 관람$/, ' 관람') : it.text;
+      const tag = fee ? (fee[1] === '무료' ? '<span class="tag free">무료</span>' : '<span class="tag paid">유료 · 패스</span>') : '';
       return `<li class="item${it.num ? ' has-place' : ''}"${it.num ? ` data-num="${it.num}"` : ''}>` +
         `<span class="time"><b>${esc(start)}</b>${end ? `<small>~${esc(end)}</small>` : ''}</span>` +
-        `${mark}<div class="body"><p class="text">${esc(it.text)}</p>${it.memo ? `<p class="memo">${esc(it.memo)}</p>` : ''}</div></li>`;
+        `${mark}<div class="body"><p class="text">${esc(text)}${tag}</p>${it.memo ? `<p class="memo">${esc(it.memo)}</p>` : ''}</div></li>`;
     }).join('');
     timeline.querySelectorAll('.item.has-place').forEach((li) => li.addEventListener('click', () => focusPlace(+li.dataset.num)));
     timeline.scrollTop = 0;

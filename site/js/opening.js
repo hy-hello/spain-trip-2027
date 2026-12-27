@@ -163,7 +163,7 @@
   });
   const setDayTheme = (on) => {
     document.body.classList.toggle('day', on);
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', on ? '#f2f3f0' : '#0b0b0c');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', on ? '#f4ecdd' : '#0b0b0c');
   };
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -292,7 +292,32 @@
   skipBtn.addEventListener('click', () => { runId++; finish(); });
   replayBtn.addEventListener('click', play);
 
+  // 가족용(낮) 지도: 모래색 땅, 청록 물, 올리브 공원, 따뜻한 길 (04-design/design.md '따뜻한 테마')
+  const warmMap = () => {
+    const set = (id, prop, val) => { if (map.getLayer(id)) map.setPaintProperty(id, prop, val); };
+    const fills = { background: ['background-color', '#f4ecdd'], park: ['fill-color', '#dbe4c1'], landcover_wood: ['fill-color', '#d0ddb2'],
+      water: ['fill-color', '#b5d4da'], landuse_residential: ['fill-color', '#efe4d1'], building: ['fill-color', '#e7d9c2'],
+      'aeroway-area': ['fill-color', '#faf4e9'], road_area_pier: ['fill-color', '#f4ecdd'] };
+    for (const [id, [prop, val]] of Object.entries(fills)) set(id, prop, val);
+    const lines = { waterway: '#a6cad2', highway_path: '#f6eddf', highway_minor: '#fffcf5', road_pier: '#f4ecdd',
+      highway_major_casing: '#e4cfad', highway_major_inner: '#fff5df', highway_major_subtle: 'rgba(224,202,165,0.7)',
+      highway_motorway_casing: '#ddbf88', highway_motorway_inner: '#f9e0aa', highway_motorway_subtle: 'rgba(221,191,136,0.6)',
+      highway_motorway_bridge_casing: '#ddbf88', highway_motorway_bridge_inner: '#f9e0aa',
+      tunnel_motorway_casing: '#e4cfad', tunnel_motorway_inner: '#f6eddf',
+      railway: '#d6c5ad', railway_transit: '#d6c5ad', railway_service: '#d6c5ad',
+      railway_dashline: '#f8f1e4', railway_transit_dashline: '#f8f1e4', railway_service_dashline: '#f8f1e4',
+      'aeroway-taxiway': '#eadfcd', 'aeroway-runway-casing': '#eadfcd', 'aeroway-runway': '#faf4e9',
+      boundary_2: '#c4a888', boundary_3: '#cdb699', boundary_disputed: '#cdb699' };
+    for (const [id, val] of Object.entries(lines)) set(id, 'line-color', val);
+    for (const l of map.getStyle().layers) {
+      if (l.type !== 'symbol' || !map.getLayoutProperty(l.id, 'text-field')) continue;
+      set(l.id, 'text-color', '#5a4636');
+      set(l.id, 'text-halo-color', 'rgba(250,244,234,0.95)');
+    }
+  };
+
   map.on('load', () => {
+    if (DAY) warmMap();
     useKoreanLabels();
     addNightLayer();
     addRouteLayers();

@@ -522,3 +522,80 @@ body.day .sheet-head:focus-visible { outline: 3px solid rgba(135, 96, 15, 0.55);
 /* 6) 일정판: 바탕과 확실히 구분되게 */
 body.day .sheet { box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.05), 0 -10px 30px rgba(0, 0, 0, 0.08); }
 
+
+
+/* ===== 따뜻한 테마 (가족용 화면만) — 04-design/design.md '따뜻한 테마' =====
+   크림·모래 바탕 + 테라코타·금색 강조 (스페인 국기의 빨강·노랑), ui-ux-pro-max 'Nature Distilled' 참고 */
+body.day {
+  --ink: #2b211a; --ink-soft: #6b5d51; --cream: #fbf6ee; --sand: #efe3cf; --line: #eadbc2;
+  --clay: #c8643f; --clay-deep: #a2482a; --gold: #e8c27a; --gold-text: #87600f;
+  --text: var(--ink); --muted: var(--ink-soft); --card: rgba(251, 246, 238, 0.9);
+  background: #f4ecdd;
+}
+body.day .title::after { background: linear-gradient(to bottom, rgba(244, 236, 221, 0.97) 0%, rgba(244, 236, 221, 0.82) 58%, rgba(244, 236, 221, 0)); }
+body.day .title h1 { color: var(--ink); }
+body.day .title .dates { color: var(--clay-deep); }
+
+/* 상단 버튼: 금빛 그라데이션 + 윗면 반짝임 */
+body.day .info-btn,
+body.day .replay-mini {
+  background: linear-gradient(150deg, #f6da9e 0%, #e3b25e 100%);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 6px 18px rgba(170, 110, 40, 0.32), 0 1px 3px rgba(80, 50, 20, 0.15);
+}
+
+/* 일정판: 크림 종이 느낌 */
+body.day .sheet {
+  background: linear-gradient(180deg, #fffbf5 0%, #faf2e5 100%);
+  border-color: rgba(162, 72, 42, 0.1);
+  box-shadow: 0 -1px 0 rgba(162, 72, 42, 0.06), 0 -12px 32px rgba(110, 70, 30, 0.12);
+}
+body.day .handle { background: rgba(162, 72, 42, 0.28); }
+body.day .day-n {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  background: rgba(200, 100, 63, 0.12); color: var(--clay-deep); font-size: 13px;
+}
+body.day .day-theme { margin-top: 8px; color: var(--ink); }
+
+/* 타임라인 */
+body.day .item::before { background: rgba(162, 120, 80, 0.22); }
+body.day .time b { color: var(--ink); }
+body.day .time small { color: var(--ink-soft); }
+body.day .text { color: var(--ink); }
+body.day .mark.num {
+  background: linear-gradient(150deg, #f6da9e, #e2b05a); color: var(--ink);
+  box-shadow: 0 0 0 4px #fdf8f0, 0 2px 6px rgba(160, 100, 40, 0.28);
+}
+body.day .mark.dot { background: #d9c6a8; box-shadow: 0 0 0 4px #fdf8f0; }
+body.day .memo {
+  display: block; margin-top: 6px; padding: 6px 10px;
+  border-left: 3px solid #e2b05a; border-radius: 0 10px 10px 0;
+  background: rgba(232, 194, 122, 0.17); color: #6b4c0d;
+}
+body.day .item.has-place:active, body.day .item.active { background: rgba(200, 100, 63, 0.08); }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.6; vertical-align: 2px; white-space: nowrap; }
+.tag.free { background: #e1eacb; color: #3d4c1c; }
+.tag.paid { background: rgba(200, 100, 63, 0.15); color: #8a361c; }
+
+/* 날짜 줄 */
+body.day .daybar {
+  background: rgba(251, 246, 238, 0.94);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-top-color: rgba(162, 72, 42, 0.1);
+}
+body.day .day-chip { background: #fffdf8; border-color: var(--line); color: var(--ink); box-shadow: 0 1px 2px rgba(120, 80, 40, 0.06); }
+body.day .day-chip span { color: var(--ink-soft); }
+body.day .day-chip.on {
+  background: linear-gradient(150deg, #c4603b 0%, #9e4123 100%); border-color: transparent; color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px rgba(160, 70, 35, 0.35);
+}
+body.day .day-chip.on span { color: rgba(255, 255, 255, 0.9); }
+
+/* 지도 번호 핀: 금빛, 고른 핀은 테라코타 */
+body.day .num-pin { background: linear-gradient(150deg, #f6da9e, #e2b05a); color: var(--ink); border-color: #fffaf2; box-shadow: 0 3px 10px rgba(110, 70, 30, 0.3); }
+body.day .num-pin.active { background: linear-gradient(150deg, #c4603b, #9e4123); color: #fff; box-shadow: 0 0 0 4px rgba(200, 100, 63, 0.25), 0 3px 10px rgba(110, 70, 30, 0.35); }
+body.day .maplibregl-ctrl-attrib { background: rgba(251, 246, 238, 0.8) !important; }
+
+body.day .day-chip:focus-visible,
+body.day .item:focus-visible,
+body.day .num-pin:focus-visible { outline-color: rgba(162, 72, 42, 0.55); }
