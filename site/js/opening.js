@@ -1,0 +1,212 @@
+// 오프닝 비행 & 도착 확대 — 설계도: 03-specs/01-opening-flight.md
+(() => {
+  // 장소 좌표 [경도, 위도]
+  const ICN = [126.4505, 37.4602];     // 인천국제공항
+  const MAD = [-3.5676, 40.4983];      // 마드리드 바라하스 공항
+  const MADRID = [-3.7038, 40.4168];   // 마드리드 시내 (솔 광장 근처)
+  const SPAIN = [[-9.6, 35.9], [3.4, 43.9]];
+
+  // 시간 (설계도의 처음 값)
+  const TITLE_DELAY = 300;
+  const FLIGHT_MS = 4500;
+  const TO_SPAIN_MS = 1500;
+  const TO_MADRID_MS = 1900;
+  const MADRID_ZOOM = 12;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const titleEl = document.getElementById('title');
+  const skipBtn = document.getElementById('skip');
+  const replayBtn = document.getElementById('replay');
+
+  // 인천 → 마드리드 곡선 항로 (지구 위 최단 경로)
+  const route = turf.greatCircle(turf.point(ICN), turf.point(MAD), { npoints: 400 }).geometry.coordinates;
+  const routeBounds = (() => {
+    const [w, s, e, n] = turf.bbox(turf.lineString(route));
+    return [[w, s], [e, n]];
+  })();
+
+  // 화면 크기에 맞춘 여백: 위는 제목, 아래는 버튼 자리
+  const worldPadding = () => ({ top: 130, bottom: 110, left: 28, right: 28 });
+
+  const map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://tiles.openfreemap.org/styles/dark',
+    bounds: routeBounds,
+    fitBoundsOptions: { padding: worldPadding() },
+    attributionControl: false,
+    interactive: false,
+    renderWorldCopies: false,
+  });
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+
+  // 비행기: 배경 없이 모양만 (위쪽을 향한 모양 → 방향만큼 회전)
+  const planeEl = document.createElement('div');
+  planeEl.className = 'plane';
+  planeEl.innerHTML =
+    '<div class="plane-shape"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" ' +
+    'd="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></div>';
+  const plane = new maplibregl.Marker({ element: planeEl, rotationAlignment: 'map', pitchAlignment: 'map' });
+
+  const makeDot = (label) => {
+    const el = document.createElement('div');
+    el.className = 'dot';
+    el.innerHTML = `<span class="dot-label">${label}</span>`;
+    return el;
+  };
+  const icnDot = new maplibregl.Marker({ element: makeDot('인천') }).setLngLat(ICN);
+  const madDot = new maplibregl.Marker({ element: makeDot('마드리드') }).setLngLat(MAD);
+
+  const pinEl = document.createElement('div');
+  pinEl.className = 'pin';
+  pinEl.innerHTML = '<span class="pin-label">마드리드</span>';
+  const madridPin = new maplibregl.Marker({ element: pinEl }).setLngLat(MADRID);
+
+  // 지도 글씨를 한국어로 (한국어 이름이 없으면 원래 이름)
+  const useKoreanLabels = () => {
+    for (const layer of map.getStyle().layers) {
+      if (layer.type !== 'symbol' || !map.getLayoutProperty(layer.id, 'text-field')) continue;
+      if (/^(road_oneway|highway_name)/.test(layer.id)) {
+        map.setLayoutProperty(layer.id, 'visibility', 'none'); // 깔끔하게: 도로 글씨 숨김
+        continue;
+      }
+      map.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:ko'], ['get', 'name']]);
+    }
+  };
+
+  // 비행하는 동안에는 지도 위 나라·도시 글씨를 숨겨 겹치지 않게
+  const placeLayers = () => map.getStyle().layers.filter((l) => l.id.startsWith('place_')).map((l) => l.id);
+  const showPlaceLabels = (on) => {
+    for (const id of placeLayers()) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  };
+
+  // 지도 출처 표시는 작은 (i) 버튼으로 접어 둠
+  const collapseAttribution = () => {
+    document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+  };
+
+  const setLine = (coords) => {
+    map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: coords } });
+  };
+
+  const addRouteLayers = () => {
+    map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } } });
+    map.addLayer({ id: 'route-glow', type: 'line', source: 'route',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#e8c27a', 'line-width': 8, 'line-opacity': 0.18, 'line-blur': 4 } });
+    map.addLayer({ id: 'route-line', type: 'line', source: 'route',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#e8c27a', 'line-width': 2.2 } });
+  };
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+  // 실행할 때마다 번호를 올려서, 건너뛰기·다시 보기 때 이전 실행을 멈춘다
+  let runId = 0;
+  let frame = 0;
+
+  const flyPlane = (id) => new Promise((resolve) => {
+    const last = route.length - 1;
+    let start = 0;
+    const step = (now) => {
+      if (id !== runId) return resolve(false);
+      if (!start) start = now;
+      const t = Math.min((now - start) / FLIGHT_MS, 1);
+      const pos = ease(t) * last;
+      const i = Math.floor(pos);
+      const a = route[i];
+      const b = route[Math.min(i + 1, last)];
+      const f = pos - i;
+      const here = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+
+      setLine(route.slice(0, i + 1).concat([here]));
+      plane.setLngLat(here);
+      if (i < last) plane.setRotation(turf.bearing(turf.point(a), turf.point(b)));
+
+      if (t < 1) frame = requestAnimationFrame(step);
+      else resolve(true);
+    };
+    frame = requestAnimationFrame(step);
+  });
+
+  const moveDone = () => new Promise((r) => map.once('moveend', r));
+
+  const finish = () => {
+    cancelAnimationFrame(frame);
+    map.stop();
+    setLine(route);
+    planeEl.classList.add('gone');
+    icnDot.remove();
+    madDot.remove();
+    showPlaceLabels(true);
+    map.jumpTo({ center: MADRID, zoom: MADRID_ZOOM });
+    madridPin.addTo(map);
+    titleEl.classList.add('show');
+    skipBtn.hidden = true;
+    replayBtn.hidden = false;
+    map.dragPan.enable();
+    map.touchZoomRotate.enable();
+    map.touchZoomRotate.disableRotation();
+    map.scrollZoom.enable();
+    map.doubleClickZoom.enable();
+  };
+
+  const play = async () => {
+    const id = ++runId;
+    const alive = () => id === runId;
+
+    // 처음 상태로 되돌림
+    map.stop();
+    ['dragPan', 'touchZoomRotate', 'scrollZoom', 'doubleClickZoom'].forEach((h) => map[h].disable());
+    map.fitBounds(routeBounds, { padding: worldPadding(), animate: false });
+    madridPin.remove();
+    setLine([]);
+    planeEl.classList.remove('gone');
+    plane.setLngLat(ICN).setRotation(turf.bearing(turf.point(route[0]), turf.point(route[1]))).addTo(map);
+    icnDot.addTo(map);
+    madDot.addTo(map);
+    showPlaceLabels(false);
+    titleEl.classList.remove('show');
+    replayBtn.hidden = true;
+    skipBtn.hidden = false;
+
+    if (reduceMotion) return finish();
+
+    // 1) 제목 등장
+    await wait(TITLE_DELAY);
+    if (!alive()) return;
+    titleEl.classList.add('show');
+    await wait(900);
+    if (!alive()) return;
+
+    // 2) 비행
+    if (!(await flyPlane(id))) return;
+
+    // 3) 도착 → 스페인 → 마드리드 확대
+    planeEl.classList.add('gone');
+    await wait(250);
+    if (!alive()) return;
+    icnDot.remove();
+    showPlaceLabels(true);
+    map.fitBounds(SPAIN, { padding: worldPadding(), duration: TO_SPAIN_MS, essential: true });
+    await moveDone();
+    if (!alive()) return;
+    madDot.remove();
+    map.flyTo({ center: MADRID, zoom: MADRID_ZOOM, duration: TO_MADRID_MS, curve: 1.2, essential: true });
+    await moveDone();
+    if (!alive()) return;
+
+    finish();
+  };
+
+  skipBtn.addEventListener('click', () => { runId++; finish(); });
+  replayBtn.addEventListener('click', play);
+
+  map.on('load', () => {
+    useKoreanLabels();
+    addRouteLayers();
+    collapseAttribution();
+    play();
+  });
+})();

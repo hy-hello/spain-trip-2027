@@ -1,0 +1,12 @@
+# 내 작업용 문서: GitHub에 올리지 않음
+01-research/
+02-trip-plan/
+03-specs/
+04-design/
+guide.md
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# 컴퓨터가 자동으로 만드는 파일
+.DS_Store
