@@ -1,5 +1,6 @@
 /* 앱 스타일 일정 화면 (가족용 화면 전용) — 03-specs/02-day-view.md, 04-design/design.md
    일정이 열린 상태(.trip-on)와 여행 홈(.home)에만 적용된다. 공개 화면에는 영향이 없다. */
+.family { --bar-h: calc(var(--safe-bottom) + 74px); }
 .trip-on {
   --face: #fffdf8;
   --clay-solid: #b04f2c;
@@ -7,7 +8,6 @@
   --hair: #ecdfc9;
   --groove: #efe3cf;
   --float: 0 0 0 1px rgba(70, 40, 20, 0.06), 0 2px 4px rgba(70, 40, 20, 0.08), 0 10px 24px rgba(70, 40, 20, 0.16);
-  --bar-h: calc(var(--safe-bottom) + 74px);
 }
 .trip-on button { -webkit-tap-highlight-color: transparent; }
 #map-status {
@@ -414,9 +414,6 @@
   color: #fff;
   animation: home-in 0.3s ease both;
 }
-/* 오프닝에서 들어올 때는 천천히: 밝아지는 지도 위로 떠오름 */
-.home.enter { animation: home-in 1s cubic-bezier(0.22, 0.7, 0.2, 1) both; }
-.daybar.enter { animation: home-in 1s cubic-bezier(0.22, 0.7, 0.2, 1) both; }
 @keyframes home-in {
   from { opacity: 0; transform: translateY(18px) scale(0.985); }
   to { opacity: 1; transform: none; }
@@ -570,9 +567,7 @@
 .trip-on button:focus-visible { outline: 3px solid #d99a2b; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .home,
-  .home.enter,
   .daybar,
-  .daybar.enter,
   .sheet,
   .num-pin.enter { animation: none; }
   .sheet { transition: none; }

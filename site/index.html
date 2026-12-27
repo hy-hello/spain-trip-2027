@@ -17,63 +17,79 @@
   <link rel="preload" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" as="script">
   <link rel="stylesheet" media="(min-width: 800px) and (hover: hover)" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <style>
-    /* 첫 화면은 지도, 웹폰트, 앱 스타일을 기다리지 않는다. */
+    /* 지도 엔진 없이도 첫 화면에서 바로 비행을 시작한다. */
     html, body { margin: 0; background: #0b0b0d; }
     #boarding {
-      position: fixed; inset: 0; z-index: 20; pointer-events: none;
-      background: radial-gradient(ellipse at 50% 46%, #1b1916 0, #0b0b0d 65%);
-      color: #e8c27a; text-align: center; font: 14px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
-      transition: opacity .32s ease;
+      position: fixed; inset: 0; z-index: 20; overflow: hidden;
+      background: #0b0b0d; color: #e8c27a; text-align: center;
+      font: 14px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
     }
-    #boarding.leaving { opacity: 0; }
-    .boarding-route { position: absolute; top: 47%; left: 50%; transform: translate(-50%,-50%); width: min(80vw, 340px); }
-    .boarding-route svg { display: block; width: 100%; overflow: visible; }
-    .boarding-route text { font-size: 13px; letter-spacing: 2px; font-weight: 600; }
-    .boarding-route .cities { font-size: 12px; letter-spacing: 0; font-weight: 400; fill: #ccc5ba; }
-    #boarding-status { margin: 30px 0 0; letter-spacing: .03em; color: #c0bbb4; }
-    #retry { pointer-events: auto; color: inherit; border: 1px solid #e8c27a77; border-radius: 24px; margin-top: 16px; padding: 12px 20px; font: inherit; background: none; }
-    .boarding-plane { transform: translate(160px, 32px) rotate(180deg); filter: drop-shadow(0 0 5px #e8c27a66); }
-    @supports (offset-path: path("M0 0 L1 1")) {
-      .boarding-plane {
-        transform: none; offset-path: path("M282 80 Q160 -16 38 80");
-        offset-distance: 50%; offset-rotate: auto;
-        animation: depart 3.6s linear -1.2s infinite;
-      }
-      @keyframes depart {
-        0% { offset-distance: 0%; opacity: 0; }
-        14%, 86% { opacity: 1; }
-        100% { offset-distance: 100%; opacity: 0; }
-      }
+    .route-frame {
+      position: absolute; left: 50%; top: 46%; width: min(calc(100% - 96px), 120vh, 820px);
+      aspect-ratio: 520 / 160; transform: translate(-50%,-50%);
+      transform-origin: 0 90.625%;
     }
-    @media (prefers-reduced-motion: reduce) {
-      #boarding { transition: none; }
-      .boarding-plane { animation: none; }
+    .route-frame svg { display: block; width: 100%; overflow: visible; }
+    .route-frame .flight-path { stroke: currentColor; fill: none; stroke-linecap: round; }
+    #arc { vector-effect: non-scaling-stroke; }
+    #trail { stroke-width: 3.6; }
+    @media (min-width: 540px) and (min-height: 521px) { #trail { stroke-width: 2; } }
+    .airport {
+      position: absolute; width: 8px; height: 8px; border-radius: 50%;
+      background: currentColor; box-shadow: 0 0 0 4px #e8c27a3d; transform: translate(-50%, -50%);
     }
-    #skip { z-index: 21; }
+    .airport span {
+      position: absolute; top: 17px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color: #eee8de; white-space: nowrap; text-shadow: 0 1px 4px #000, 0 0 8px #080809;
+    }
+    .airport b { display: block; margin: 0 0 4px 2px; font-size: 14px; color: #e8c27a; letter-spacing: 2px; }
+    .airport.mad { left: 0; top: 90.625%; }
+    .airport.icn { left: 100%; top: 100%; }
+    #aircraft {
+      position: absolute; left: 100%; top: 100%; width: 30px; height: 30px;
+      transform: translate(-50%,-50%) rotate(-39deg); filter: drop-shadow(0 0 6px #e8c27a80);
+    }
+    .flight-caption {
+      position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 94px);
+      color: #d5d0c9; letter-spacing: .03em; text-shadow: 0 1px 4px #000;
+    }
+    #boarding-status { margin: 0; }
+    #retry { color: inherit; border: 1px solid #e8c27a77; border-radius: 24px; margin-top: 16px; padding: 12px 20px; font: inherit; background: none; }
+    .family #skip, .family #title { z-index: 21; }
+    #boarding.leaving { opacity: 0; transition: opacity .55s ease-in .12s; }
+    .leaving .route-frame { transform: translate(0,-90.625%) scale(5); transition: transform .7s cubic-bezier(.45,0,.65,1); }
+    .leaving .airport, .leaving #aircraft, .leaving .flight-caption { opacity: 0; transition: opacity .18s; }
+    @media (max-height: 520px) {
+      .route-frame { top: 50%; width: min(calc(100% - 96px), 78vh); }
+      .flight-caption { bottom: 24px; }
+      .family #title { padding-top: calc(var(--safe-top) + 12px); padding-bottom: 20px; }
+    }
   </style>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9C%88%EF%B8%8F%3C/text%3E%3C/svg%3E">
 </head>
 <body>
   <div id="boarding" hidden>
-    <div class="boarding-route">
-      <svg viewBox="0 0 320 136" fill="currentColor" text-anchor="middle" aria-hidden="true">
-        <path d="M282 80 Q160 -16 38 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 6" opacity=".65"/>
-        <g fill="none" stroke="currentColor" opacity=".35">
-          <circle cx="38" cy="80" r="8"/><circle cx="282" cy="80" r="8"/>
-        </g>
-        <circle cx="38" cy="80" r="3.5"/><circle cx="282" cy="80" r="3.5"/>
-        <g class="boarding-plane">
-          <path transform="rotate(90) translate(-12 -12)" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>
-        </g>
-        <text x="39" y="109">MAD</text><text x="283" y="109">ICN</text>
-        <text class="cities" x="38" y="129">마드리드</text><text class="cities" x="282" y="129">인천</text>
+    <!-- 인천·마드리드 공항과 대권 항로를 배경 지도와 같은 메르카토르 좌표로 투영했다. -->
+    <div class="route-frame">
+      <svg viewBox="0 0 520 160" aria-hidden="true">
+        <image id="world" x="-706" y="-398" width="1440" height="1440"/>
+        <path class="flight-path" id="arc" d="M520 160L511 149 502 137 493 125 482 113 471 101 459 89 446 77 431 65 416 53 399 42 380 32 361 22 340 14 317 8 294 3 270 0 246 0 222 2 199 6 176 12 154 19 134 28 115 38 98 49 82 61 67 73 54 85 41 97 30 109 19 121 9 133 0 145" stroke-width="1.6" stroke-dasharray="2 5" opacity=".55"/>
+        <path class="flight-path" id="trail" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
       </svg>
+      <div class="airport icn"><span><b>ICN</b>인천</span></div>
+      <div class="airport mad"><span><b>MAD</b>마드리드</span></div>
+      <div id="aircraft" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div>
+    </div>
+    <div class="flight-caption">
       <p role="status" id="boarding-status">여행을 준비하고 있어요</p>
       <button id="retry" hidden type="button" onclick="location.reload()">다시 시도</button>
     </div>
   </div>
   <script>
-    if (/(?:^#|&)k=/.test(location.hash)) document.getElementById('boarding').hidden = false;
+    if (/(?:^#|&)k=/.test(location.hash)) {
+      document.getElementById('boarding').hidden = false;
+      document.getElementById('world').setAttribute('href', 'assets/images/world-night.svg');
+    }
     // 지도 라이브러리와 일정 스크립트를 병렬로 받는다.
     window.mapAssets = Promise.all(['css', 'js'].map(ext => new Promise(resolve => {
       const asset = document.createElement(ext === 'css' ? 'link' : 'script');
@@ -85,9 +101,9 @@
       document.head.append(asset);
     }))).then(results => results.every(Boolean));
   </script>
-  <link rel="stylesheet" href="css/style.css?v=20261227u">
+  <link rel="stylesheet" href="css/style.css?v=20261227v">
   <link rel="stylesheet" href="css/info.css?v=20261227u">
-  <link rel="stylesheet" href="css/day.css?v=20261227u">
+  <link rel="stylesheet" href="css/day.css?v=20261227v">
   <div id="map" aria-label="여행 지도"></div>
   <p id="map-status" role="status" hidden>지도를 불러오고 있어요</p>
 
@@ -119,9 +135,10 @@
   <button class="pill replay" id="replay" type="button" hidden>다시 보기</button>
 
   <script src="js/icons.js?v=20261227u"></script>
-  <script src="js/trip.js?v=20261227u"></script>
+  <script src="js/trip.js?v=20261227v"></script>
   <script src="js/home.js?v=20261227u"></script>
   <script src="js/info.js?v=20261227u"></script>
-  <script src="js/opening.js?v=20261227u"></script>
+  <script src="js/flight.js?v=20261227v"></script>
+  <script src="js/opening.js?v=20261227v"></script>
 </body>
 </html>

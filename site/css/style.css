@@ -213,8 +213,6 @@ body.day .title::before { opacity: 0; }
 .family body:not(.day) .title::before {
   background: linear-gradient(to bottom, rgba(11, 11, 13, 0.85), transparent);
 }
-.reveal-veil { position: absolute; inset: 0; background: #0b0b0d; pointer-events: none; }
-
 body.day {
   --ink: #2b211a;
   --ink-soft: #6b5d51;

@@ -31,7 +31,11 @@
   };
 
   // 페이지를 열자마자 풀기 시작 (오프닝이 도는 동안 준비)
-  if (key) document.getElementById('boarding').hidden = false;
+  if (key) {
+    document.getElementById('boarding').hidden = false;
+    const world = document.getElementById('world');
+    if (!world.hasAttribute('href')) world.setAttribute('href', 'assets/images/world-night.svg');
+  }
   const whenReady = key ? unlock(key).catch(() => null) : Promise.resolve(null);
 
   // 열쇠로 풀리면: 가족용 제목(이름 포함)으로 바꾸고, 가족용 화면 표시(.family)를 켠다
@@ -93,7 +97,7 @@
     );
 
   // ---------- 일정판 높이 ----------
-  const daybarH = () => daybar.getBoundingClientRect().height;
+  const daybarH = () => parseFloat(getComputedStyle(daybar).height);
   // 화면 위쪽 안전 영역(다이나믹 아일랜드) 아래 끝
   const topEdge = () => parseFloat(getComputedStyle(tools).top) || 12;
   const heights = () => {
@@ -132,17 +136,16 @@
   const smooth = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const fitDay = (animate) => {
-    if (!map) return 0;
-    const day = data.days[current];
+  const fitDay = (animate, day = data.days[current], target = map) => {
+    if (!target) return 0;
     const pts = day.places.map((p) => p.lnglat);
     if (!pts.length) return 0;
     const duration = animate && !reduceMotion ? MOVE_MS : 0;
     if (pts.length === 1) {
-      map.easeTo({ center: pts[0], zoom: 12.5, offset: offset(), duration, easing: smooth, essential: true });
+      target.easeTo({ center: pts[0], zoom: 12.5, offset: offset(), duration, easing: smooth, essential: true });
     } else {
       const b = pts.reduce((acc, p) => acc.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0]));
-      map.fitBounds(b, {
+      target.fitBounds(b, {
         padding: padding(),
         maxZoom: 15,
         duration,
@@ -184,18 +187,6 @@
     });
   };
 
-  // 일정 화면에선 오프닝 항로(금색 곡선)와 잔글씨(물·동네 이름 등)를 숨겨 번호 핀이 잘 보이게
-  // (04-design/design.md '일정 화면 다듬기')
-  const QUIET_LABELS = /^(waterway_line_label|water_name_|label_|poi)/;
-  const showFlightRoute = (on) => {
-    if (!map) return;
-    for (const { id } of map.getStyle().layers) {
-      if (id === 'route-glow' || id === 'route-line' || QUIET_LABELS.test(id)) {
-        map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-      }
-    }
-  };
-
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const PIN_GAP = 70; // 핀이 하나씩 나타나는 간격 (ms)
 
@@ -234,6 +225,9 @@
       const marker = new maplibregl.Marker({ element: wrap }).setLngLat(p.lnglat).addTo(map);
       pins.push({ num: p.num, marker, el });
     });
+    // 지도를 기다리는 동안 일정에서 고른 장소도 새 핀에 반영한다.
+    const selected = timeline.querySelector('.item.active[data-num]');
+    if (selected) focusPlace(Number(selected.dataset.num));
     await sleep(reduceMotion ? 0 : day.places.length * PIN_GAP + 200);
     if (token !== drawToken) return;
     map.getSource('day-route').setData(lineFeature(day.places.map((p) => p.lnglat)));
@@ -244,9 +238,9 @@
     const day = data.days[current];
     const spot = day.places.find((p) => p.num === num);
     if (!spot) return;
-    pins.forEach((p) => p.el.classList.toggle('active', p.num === num));
     timeline.querySelectorAll('.item').forEach((li) => li.classList.toggle('active', +li.dataset.num === num));
-    if (!map) return;
+    if (!map || !pins.length || pins[0].el.classList.contains('leaving')) return;
+    pins.forEach((p) => p.el.classList.toggle('active', p.num === num));
     map.easeTo({
       center: spot.lnglat,
       zoom: Math.max(map.getZoom(), 15),
@@ -357,7 +351,7 @@
   // 날짜를 빠르게 연달아 눌러도 마지막에 누른 날짜만 그리도록 번호표를 붙인다
   let drawToken = 0;
 
-  const selectDay = async (i, keepHome = false) => {
+  const selectDay = async (i, keepHome = false, animate = true) => {
     if (!data || i < 0 || i >= data.days.length) return;
     const token = ++drawToken;
     current = i;
@@ -370,7 +364,7 @@
     await hidePins();
     if (token !== drawToken) return;
     clearPins();
-    const moving = fitDay(true);
+    const moving = fitDay(animate);
     await sleep(moving + 40);
     if (token !== drawToken) return;
     await showPins(day, token);
@@ -445,31 +439,6 @@
   foldBtn.addEventListener('pointerdown', (e) => e.stopPropagation()); // 손잡이 끌기와 겹치지 않게
   foldBtn.addEventListener('click', () => snapTo(level === 'low' ? 'mid' : 'low'));
 
-  // ---------- 확대하면 가게·건물 이름 (지도 데이터의 poi) ----------
-  const addPlaceNames = () => {
-    map.addLayer({
-      id: 'place-names',
-      type: 'symbol',
-      source: 'openmaptiles',
-      'source-layer': 'poi',
-      minzoom: 15,
-      filter: [
-        'all',
-        ['has', 'name'],
-        ['<=', ['coalesce', ['get', 'rank'], 99], ['step', ['zoom'], 6, 16, 14, 17, 99]],
-      ],
-      layout: {
-        'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name']],
-        'text-font': ['Noto Sans Regular'],
-        'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10.5, 18, 12.5],
-        'text-max-width': 8,
-        'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
-        'text-padding': 4,
-      },
-      paint: { 'text-color': '#7a5f49', 'text-halo-color': 'rgba(251, 246, 236, 0.95)', 'text-halo-width': 1.4 },
-    });
-  };
-
   // ---------- 아이폰 위쪽(상태 표시줄·주소창) 색: 화면 맨 위에 보이는 색을 따라감 ----------
   // 맨 위에 불투명한 띠를 깔고 그 색을 계속 바꾼다. 사파리는 이 색으로 위쪽을 칠한다. 오프닝 중에는 꺼 둠.
   const HOME_BROWN = [141, 59, 31];
@@ -477,12 +446,7 @@
   const MAP_CREAM = '#f4ecdd';
   let heroRows = null; // 홈 사진의 줄별 평균 색 (홈 폭 기준 px)
   const heroImg = new Image();
-  heroImg.fetchPriority = 'low';
   heroImg.decoding = 'async';
-  // 첫 지도가 뜬 뒤 비행하는 동안, 또는 먼저 건너뛴 경우에만 사진을 받는다.
-  const preloadHero = () => {
-    if (!heroImg.src) heroImg.src = 'assets/images/madrid-metropolis.jpg';
-  };
   const sampleHero = (img, width) => {
     const h = Math.round((img.naturalHeight * width) / img.naturalWidth);
     const c = document.createElement('canvas');
@@ -532,8 +496,7 @@
   };
 
   // 홈과 일정판은 한 번만 만들고 다시 보기에서도 재사용한다.
-  const mount = (trip) => {
-    if (home) return;
+  const prepare = (trip) => {
     data = trip;
     if (data.info?.length) info = window.Trip.buildInfo(data.info);
     home = window.Trip.buildHome(data, { daysUntil, openDay: selectDay });
@@ -543,6 +506,10 @@
     home.querySelector('.home-scroll').addEventListener('scroll', updateTopColor, { passive: true });
     heroImg.addEventListener('load', updateTopColor);
     new ResizeObserver(updateTopColor).observe(sheet);
+    heroImg.src = 'assets/images/madrid-metropolis.jpg';
+    const flag = new Image();
+    flag.src = 'assets/images/spain-flag.svg';
+    return Promise.allSettled([heroImg.decode(), flag.decode()]);
   };
 
   const setHome = (on) => {
@@ -554,51 +521,51 @@
     updateTopColor();
   };
 
-  const prepareMap = () => {
-    if (!map.getLayer('place-names')) addPlaceNames();
-    map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-    showFlightRoute(false);
-  };
+  const positionMap = (instance) => fitDay(false, data.days[Math.max(todayIndex(), 0)], instance);
+
   const attachMap = (instance) => {
     map = instance;
     if (sheet.hidden) return;
-    prepareMap();
     // 지도보다 먼저 연 날짜와 스크롤 위치를 유지한다.
-    const token = ++drawToken;
     fitDay(false);
-    showPins(data.days[current], token);
+    showPins(data.days[current], ++drawToken);
   };
 
-  // ---------- 밖에서 부르는 것 ----------
-  const show = (trip) => {
-    preloadHero();
-    mount(trip);
-    home.classList.remove('enter');
+  // 타일과 글자까지 그려진 뒤 다음 범위로 이동한다. 건너뛰면 사용자의 조작을 우선한다.
+  const warmDays = async (signal, onDay) => {
+    const days = data.days.filter((day) => day.places.length);
+    for (const [i, day] of days.entries()) {
+      if (signal.aborted) return;
+      fitDay(false, day);
+      await new Promise((resolve) => {
+        const finish = () => {
+          map.off('idle', finish);
+          signal.removeEventListener('abort', finish);
+          resolve();
+        };
+        map.on('idle', finish);
+        signal.addEventListener('abort', finish);
+        map.triggerRepaint();
+      });
+      if (signal.aborted) return;
+      onDay(i + 1, days.length);
+    }
+    if (!signal.aborted) positionMap(map);
+  };
+
+  const show = () => {
     tools.hidden = !info;
     topCover.hidden = false;
     daybar.hidden = false;
     sheet.hidden = false;
     document.body.classList.add('trip-on');
     setLevel('mid');
-    if (map) prepareMap();
     requestAnimationFrame(() => {
       if (sheet.hidden) return;
       setHeight(heights().mid, false);
       const today = todayIndex();
-      selectDay(Math.max(today, 0), today < 0);
+      selectDay(Math.max(today, 0), today < 0, false);
     });
-  };
-
-  // 여행 기간에는 홈 대신 오늘 일정을 열므로 확대 중 홈을 표시하지 않는다.
-  const enterHome = (trip) => {
-    mount(trip);
-    if (todayIndex() >= 0) return false;
-    document.body.classList.add('trip-on');
-    daybar.classList.add('enter');
-    daybar.hidden = false;
-    home.classList.add('enter');
-    setHome(true);
-    return true;
   };
 
   const hide = () => {
@@ -607,12 +574,9 @@
     info?.close();
     document.body.classList.remove('trip-on', 'home-on');
     daybar.hidden = sheet.hidden = tools.hidden = home.hidden = topCover.hidden = true;
-    daybar.classList.remove('enter');
-    home.classList.remove('enter');
     lastTop = '';
     document.documentElement.style.backgroundColor = '';
     clearPins();
-    showFlightRoute(true);
   };
 
   // home.js와 info.js가 화면 생성 함수를 등록하고 opening.js가 시작한다.
@@ -623,8 +587,9 @@
     whenReady,
     show,
     hide,
-    enterHome,
+    prepare,
+    positionMap,
     attachMap,
-    preloadHero,
+    warmDays,
   };
 })();
