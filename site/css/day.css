@@ -414,6 +414,11 @@
   color: #fff;
   animation: home-in 0.3s ease both;
 }
+/* 로딩 뒤 마드리드로 확대되는 동안 홈과 날짜 줄이 천천히 나타난다 (trip.js show의 intro) */
+.intro .home, .intro .daybar { animation-duration: 1s; animation-delay: 0.8s; }
+.intro .top-cover { animation: intro-fade 1s ease 0.8s both; }
+.intro .sheet, .intro #map-tools { visibility: hidden; }
+@keyframes intro-fade { from { opacity: 0; } }
 @keyframes home-in {
   from { opacity: 0; transform: translateY(18px) scale(0.985); }
   to { opacity: 1; transform: none; }

@@ -157,6 +157,20 @@
     return duration;
   };
 
+  // 로딩이 끝나면 스페인 전체가 보이는 높이에서 그날 지도까지 확대한다. (2026-12-27 복원)
+  const MADRID = [-3.7038, 40.4168];
+  const INTRO_ZOOM = 4.6;
+  let introMs = 0;
+  const zoomIntoMadrid = () => {
+    const ms = introMs;
+    introMs = 0;
+    fitDay(false);
+    const end = { center: map.getCenter(), zoom: map.getZoom() };
+    map.jumpTo({ center: MADRID, zoom: INTRO_ZOOM });
+    map.flyTo({ ...end, duration: ms, curve: 1.3, easing: smooth, essential: true });
+    return ms;
+  };
+
   // 한 지점을 보여 줄 때: 일정판에 가리지 않는 영역의 가운데로 (지도 여백 설정은 건드리지 않음)
   const offset = () => {
     const p = padding();
@@ -364,7 +378,7 @@
     await hidePins();
     if (token !== drawToken) return;
     clearPins();
-    const moving = fitDay(animate);
+    const moving = introMs ? zoomIntoMadrid() : fitDay(animate);
     await sleep(moving + 40);
     if (token !== drawToken) return;
     await showPins(day, token);
@@ -553,7 +567,14 @@
     if (!signal.aborted) positionMap(map);
   };
 
-  const show = () => {
+  const show = ({ intro = 0 } = {}) => {
+    // 확대 연출: 지도를 먼저 넓게 두고, 홈과 아래 날짜 줄은 확대 도중에 천천히 나타난다.
+    introMs = map && !reduceMotion ? intro : 0;
+    if (introMs) {
+      map.jumpTo({ center: MADRID, zoom: INTRO_ZOOM });
+      document.body.classList.add('intro');
+      setTimeout(() => document.body.classList.remove('intro'), introMs + 400);
+    }
     tools.hidden = !info;
     topCover.hidden = false;
     daybar.hidden = false;

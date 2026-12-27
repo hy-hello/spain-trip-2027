@@ -22,7 +22,8 @@
     plane.style.transform = 'translate(-50%,-50%) rotate(' + angle + 'deg)';
   };
 
-  const MIN_MS = 3500; // 준비가 빨리 끝나도 비행은 최소 3.5초 (2026-12-27 사용자 요청)
+  const MIN_MS = 4500; // 준비가 빨리 끝나도 비행은 최소 4.5초 (2026-12-27 사용자 요청)
+  const INTRO_MS = 2200; // 착륙 뒤 마드리드로 확대하는 시간
   const MAP_WAIT_MS = 9000;
   let mapReady = false;
   const fly = () => {
@@ -88,7 +89,7 @@
     flight.stop();
     mapStatus.hidden = mapReady;
     document.body.classList.add('day');
-    trip.show();
+    trip.show({ intro: mapReady ? INTRO_MS : 0 });
     boarding.classList.add('leaving');
     setTimeout(() => {
       boarding.hidden = true;
