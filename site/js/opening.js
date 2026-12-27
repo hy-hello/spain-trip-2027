@@ -112,70 +112,55 @@
       paint: { 'line-color': GOLD_LINE, 'line-width': 2.2 } });
   };
 
-  // ---------- 밤 그림자 (열쇠 화면 전용) ----------
-  // 밝은 지도 위에 검은 반투명 띠를 깔고, 경계(edge, 경도)보다 서쪽만 밤으로 덮는다.
-  // 경계 근처는 여러 겹의 옅은 띠로 부드럽게 번지게 한다.
-  // 밤: 블랙 테마 + 금빛 해안선·회색 국경선. 경계는 검정→투명만, 비행기 바로 뒤를 따라감 (03-specs/01-opening-flight.md)
-  const NIGHT = 0.9;      // 가장 진한 밤의 농도
-  const BAND = 30;        // 밤→낮 번지는 폭 (경도)
-  const STEPS = 64;       // 띠 개수가 많을수록 경계가 매끄러움
-  const NIGHT_COLOR = '#0b0b0c';
-  let nightEdge = 200;
-  let nightStrength = 1;
-  const strip = (w, e, o, c) => ({ type: 'Feature', properties: { o, c },
-    geometry: { type: 'Polygon', coordinates: [[[w, -85], [e, -85], [e, 85], [w, 85], [w, -85]]] } });
-  const setNight = (edge, strength = 1) => {
+  // ---------- 보라 밤 지도 (열쇠 화면 전용, 03-specs/01-opening-flight.md '보라 밤 지도') ----------
+  // 따뜻한 낮 지도 위에 보라 바다 + 선명한 보라 대륙을 덮고(경계선·글씨 없음),
+  // 스페인에 도착하면 덮개를 천천히 걷어 내어 낮 지도로 밝아진다.
+  const SEA = '#24095c';
+  const LAND = '#8a3ffc';
+  const PURPLE = ['purple-sea', 'purple-land', 'purple-water'];
+  let purpleStrength = 1;
+  const box = (s, n) => ({ type: 'Feature', properties: {},
+    geometry: { type: 'Polygon', coordinates: [[[-180, s], [180, s], [180, n], [-180, n], [-180, s]]] } });
+  const setPurple = (strength) => {
     if (!DAY) return;
-    nightEdge = edge;
-    nightStrength = strength;
-    const clamp = (x) => Math.max(-180, Math.min(180, x));
-    const feats = [];
-    const solidEast = clamp(edge - BAND);
-    if (solidEast > -180) feats.push(strip(-180, solidEast, NIGHT * strength, NIGHT_COLOR));
-    for (let i = 0; i < STEPS; i++) {
-      const e = clamp(edge - (i * BAND) / STEPS);
-      const w = clamp(edge - ((i + 1) * BAND) / STEPS);
-      const x = (i + 0.5) / STEPS;
-      const soft = x * x * (3 - 2 * x); // smoothstep
-      if (e > w) feats.push(strip(w, e, NIGHT * soft * strength, NIGHT_COLOR));
-    }
-    map.getSource('night').setData({ type: 'FeatureCollection', features: feats });
-    // 어두운 화면에서 대륙이 보이게 그린 선: 남은 밤이 걷히면 함께 사라짐
-    if (map.getLayer('night-coast')) {
-      map.setPaintProperty('night-coast', 'line-opacity', 0.6 * strength);
-      map.setPaintProperty('night-border', 'line-opacity', 0.35 * strength);
-    }
+    purpleStrength = strength;
+    for (const id of PURPLE) map.setPaintProperty(id, 'fill-opacity', strength);
   };
-  const addNightLayer = () => {
+  const addPurpleLayers = () => {
     if (!DAY) return;
-    map.addSource('night', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'night', type: 'fill', source: 'night',
-      paint: { 'fill-color': ['get', 'c'], 'fill-opacity': ['get', 'o'], 'fill-antialias': false } });
-    // 해안선(물 경계)은 은은한 금색, 나라 경계는 옅은 회색 — 밤 그림자 위에 그림
-    map.addLayer({ id: 'night-coast', type: 'line', source: 'openmaptiles', 'source-layer': 'water',
-      filter: ['==', ['get', 'class'], 'ocean'],
-      paint: { 'line-color': '#e8c27a', 'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.6, 5, 1.2], 'line-opacity': 0 } });
-    map.addLayer({ id: 'night-border', type: 'line', source: 'openmaptiles', 'source-layer': 'boundary',
-      filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
-      paint: { 'line-color': '#c9c9cf', 'line-width': 0.6, 'line-opacity': 0 } });
+    map.addSource('purple-sea', { type: 'geojson', data: box(-85, 85) });
+    map.addSource('purple-land', { type: 'geojson', data: box(-57, 85) }); // 남극은 바다색으로 숨김
+    map.addLayer({ id: 'purple-sea', type: 'fill', source: 'purple-sea', paint: { 'fill-color': SEA, 'fill-antialias': false } });
+    map.addLayer({ id: 'purple-land', type: 'fill', source: 'purple-land', paint: { 'fill-color': LAND, 'fill-antialias': false } });
+    map.addLayer({ id: 'purple-water', type: 'fill', source: 'openmaptiles', 'source-layer': 'water',
+      paint: { 'fill-color': SEA, 'fill-antialias': true } });
   };
-  // 남은 밤을 천천히 걷어 냄
-  const fadeNight = (ms, id) => new Promise((resolve) => {
+  // 보라 덮개를 천천히 걷어 냄
+  const fadePurple = (ms, id) => new Promise((resolve) => {
     if (!DAY) return resolve();
-    const from = nightStrength;
+    const from = purpleStrength;
     let start = 0;
     const step = (now) => {
       if (id !== runId) return resolve();
       if (!start) start = now;
       const t = Math.min((now - start) / ms, 1);
-      setNight(nightEdge, from * (1 - t));
+      setPurple(from * (1 - ease(t)));
       if (t < 1) requestAnimationFrame(step); else resolve();
     };
     requestAnimationFrame(step);
   });
+  // 보라 밤에는 하얀 점선 항로, 밝아지면 금색으로
+  const setRouteLook = (night) => {
+    if (!DAY) return;
+    map.setPaintProperty('route-line', 'line-color', night ? '#ffffff' : GOLD_LINE);
+    map.setPaintProperty('route-line', 'line-dasharray', night ? [1.2, 1.8] : [1, 0]);
+    map.setPaintProperty('route-line', 'line-width', night ? 1.8 : 2.2);
+    map.setPaintProperty('route-glow', 'line-color', night ? '#ffffff' : GOLD_LINE);
+  };
+
   const setDayTheme = (on) => {
     document.body.classList.toggle('day', on);
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', on ? '#f4ecdd' : '#0b0b0c');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', on ? '#f4ecdd' : SEA);
   };
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -201,11 +186,6 @@
 
       setLine(route.slice(0, i + 1).concat([here]));
       plane.setLngLat(here);
-      if (DAY) {
-        // 비행기가 지나간 자리부터 낮: 경계가 비행기 바로 뒤를 따라감
-        setNight(here[0] + BAND * 0.5 + 2);
-        if (t > 0.8 && !document.body.classList.contains('day')) setDayTheme(true); // 밤이 제목 쪽까지 걷힐 즈음
-      }
       if (i < last) plane.setRotation(turf.bearing(turf.point(a), turf.point(b)));
 
       if (t < 1) frame = requestAnimationFrame(step);
@@ -225,7 +205,7 @@
     madDot.remove();
     showPlaceLabels(true);
     map.jumpTo({ center: MADRID, zoom: MADRID_ZOOM, padding: finalPadding() });
-    if (DAY) { setNight(nightEdge, 0); setDayTheme(true); }
+    if (DAY) { setPurple(0); setRouteLook(false); setDayTheme(true); }
     titleEl.classList.add('show');
     skipBtn.hidden = true;
     map.dragPan.enable();
@@ -264,7 +244,7 @@
     icnDot.addTo(map);
     madDot.addTo(map);
     showPlaceLabels(false);
-    if (DAY) { setDayTheme(false); setNight(200, 1); }
+    if (DAY) { setDayTheme(false); setPurple(1); setRouteLook(true); }
     titleEl.classList.remove('show');
     replayBtn.hidden = true;
     skipBtn.hidden = false;
@@ -286,8 +266,10 @@
     if (!alive()) return;
     icnDot.remove();
     showPlaceLabels(true);
+    // 스페인에 도착하면서 보라 밤 → 따뜻한 낮으로 밝아짐
+    if (DAY) { setDayTheme(true); setRouteLook(false); }
     map.fitBounds(SPAIN, { padding: worldPadding(), duration: TO_SPAIN_MS, essential: true });
-    fadeNight(TO_SPAIN_MS + 400, id);
+    fadePurple(TO_SPAIN_MS + 300, id);
     await moveDone();
     if (!alive()) return;
     madDot.remove();
@@ -333,7 +315,7 @@
   map.on('load', () => {
     if (DAY) warmMap();
     useKoreanLabels();
-    addNightLayer();
+    addPurpleLayers();
     addRouteLayers();
     collapseAttribution();
     play();
