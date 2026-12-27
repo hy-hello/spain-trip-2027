@@ -389,13 +389,23 @@
   };
 
   // ---------- 확대하면 가게·건물 이름 (지도 데이터의 poi) ----------
+  // 지도 데이터에 한국어 이름이 거의 없어서: 한국어 이름이 있으면 그것, 없으면 한국어 종류 + 원래 이름(작게)
+  const PLACE_KO = {"clothes": "옷 가게", "shoes": "신발 가게", "convenience": "편의점", "gift": "기념품 가게", "beauty": "미용실", "jewelry": "보석 가게", "optician": "안경점", "travel_agency": "여행사", "mobile_phone": "휴대폰 가게", "furniture": "가구점", "florist": "꽃집", "tobacco": "담배 가게", "cosmetics": "화장품 가게", "perfumery": "향수 가게", "confectionery": "과자점", "stationery": "문구점", "copyshop": "복사점", "tattoo": "타투", "hardware": "철물점", "tailor": "수선집", "antiques": "골동품 가게", "massage": "마사지", "toys": "장난감 가게", "sports": "스포츠용품", "fabric": "원단 가게", "bag": "가방 가게", "books": "서점", "supermarket": "슈퍼마켓", "greengrocer": "채소 가게", "deli": "식료품점", "marketplace": "시장", "pub": "펍", "nightclub": "클럽", "hotel": "호텔", "guest_house": "게스트하우스", "hostel": "호스텔", "bus_stop": "버스 정류장", "subway_entrance": "지하철 입구", "subway": "지하철역", "clinic": "병원", "hospital": "병원", "kindergarten": "유치원", "christian": "성당·교회", "artwork": "예술 작품", "arts_centre": "문화 센터", "charging_station": "충전소", "musical_instrument": "악기점", "alcohol": "주류 판매점", "car_repair": "정비소", "community_centre": "커뮤니티 센터", "diplomatic": "대사관·영사관", "government": "관공서", "estate_agent": "부동산", "insurance": "보험", "lawyer": "법률 사무소", "company": "회사", "ngo": "단체", "association": "협회", "interior_decoration": "인테리어 가게", "laundry": "세탁소", "dry_cleaning": "세탁소", "bakery": "빵집", "ice_cream": "아이스크림", "restaurant": "식당", "bar": "바", "cafe": "카페", "fast_food": "패스트푸드", "beer": "펍", "lodging": "숙소", "hairdresser": "미용실", "bank": "은행", "art_gallery": "갤러리", "grocery": "식료품점", "library": "도서관", "school": "학교", "pharmacy": "약국", "place_of_worship": "성당·교회", "dentist": "치과", "theatre": "극장", "atm": "ATM", "park": "공원", "museum": "박물관·미술관", "parking": "주차장", "attraction": "명소", "garden": "정원", "railway": "역", "monument": "기념물", "doctors": "의원", "veterinary": "동물병원", "butcher": "정육점", "sports_centre": "스포츠 센터", "college": "대학", "music": "음반 가게", "cinema": "영화관", "police": "경찰서", "post": "우체국", "town_hall": "시청·구청", "toilets": "화장실", "castle": "성", "stadium": "경기장", "fuel": "주유소", "car": "자동차", "bicycle": "자전거", "swimming": "수영장", "zoo": "동물원", "shop": "가게", "office": "사무실"};
+  const placeLabel = () => {
+    const pairs = Object.entries(PLACE_KO).flat();
+    const kind = ['match', ['get', 'subclass'], ...pairs, ['match', ['get', 'class'], ...pairs, '']];
+    return ['case',
+      ['has', 'name:ko'], ['get', 'name:ko'],
+      ['!=', kind, ''], ['format', kind, { 'font-scale': 1 }, '\n', {}, ['get', 'name'], { 'font-scale': 0.82, 'text-color': '#9a826c' }],
+      ['get', 'name']];
+  };
   const addPlaceNames = () => {
     const m = map();
     if (m.getLayer('place-names')) return;
     m.addLayer({ id: 'place-names', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 15,
       filter: ['all', ['has', 'name'], ['<=', ['coalesce', ['get', 'rank'], 99], ['step', ['zoom'], 6, 16, 14, 17, 99]]],
       layout: {
-        'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name']],
+        'text-field': placeLabel(),
         'text-font': ['Noto Sans Regular'],
         'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10.5, 18, 12.5],
         'text-max-width': 8,

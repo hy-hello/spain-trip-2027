@@ -140,6 +140,7 @@
 .trip-on .maplibregl-ctrl-attrib-button { background-image: none !important; display: grid; place-items: center; }
 .trip-on .maplibregl-ctrl-attrib-button::after { content: "©"; font-size: 15px; font-weight: 700; color: #6b5d51; }
 /* 아이폰 위쪽 불투명 띠: 색은 trip.js가 화면 맨 위에 보이는 색으로 계속 바꿈 (오프닝 중에는 숨김) */
-.top-cover { position: fixed; z-index: 6; top: 0; left: 0; right: 0; height: var(--safe-top); pointer-events: none; }
+/* 사파리 브라우저는 위쪽 안전 영역이 0이라 최소 높이를 줘야 사파리가 이 띠의 색을 읽는다 */
+.top-cover { position: fixed; z-index: 6; top: 0; left: 0; right: 0; height: max(var(--safe-top), 6px); pointer-events: none; }
 .top-cover[hidden] { display: none; }
 
