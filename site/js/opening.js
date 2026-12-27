@@ -157,6 +157,7 @@
     setRouteLook(false);
     let start = 0;
     let themed = false;
+    let homed = false;
     const step = (now) => {
       if (id !== runId || veil !== v) return resolve();
       if (!start) start = now;
@@ -173,6 +174,11 @@
       v.style.maskImage = m;
       v.style.opacity = String(0.9 * (1 - k));
       if (!themed && t > 0.5) { themed = true; setDayTheme(true); }
+      // 밝아지는 지도로 들어가면서 여행 홈이 천천히 떠오름
+      if (!homed && t > 0.4) {
+        homed = true;
+        window.Trip.whenReady.then((d) => { if (d && id === runId && window.Trip.enterHome?.(d)) skipBtn.hidden = true; });
+      }
       if (t < 1) requestAnimationFrame(step); else { removeVeil(); resolve(); }
     };
     requestAnimationFrame(step);

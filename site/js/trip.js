@@ -76,17 +76,13 @@
     tools.append(b);
     return b;
   };
-  toolBtn('하루 일정 전체 보기', I.route, () => fitDay(true));
-  const hotelBtn = toolBtn('숙소 위치 보기', I.bed, () => {
-    const p = hotel();
-    if (p) map().easeTo({ center: p.lnglat, zoom: 15.5, offset: offset(), duration: reduceMotion ? 0 : MOVE_MS, easing: smooth, essential: true });
-  });
+  // 위쪽에는 상세정보(i) 버튼 하나만 (2026-12-27 사용자 요청)
+  toolBtn('상세정보 보기', I.info, () => window.TripInfo?.open());
   // 일정판 머리: 날짜 타일, 접기 버튼, 상태 띠
   const dateTile = make('span', { className: 'date-tile' });
   dateTile.setAttribute('aria-hidden', 'true');
   const foldBtn = make('button', { type: 'button', className: 'fold' }, I.close + I.up);
   const statusBar = make('div', { className: 'day-status' });
-  const hotel = () => data?.days.flatMap((d) => d.places).find((p) => /숙소/.test(p.name));
 
   const map = () => window.Opening.map;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -385,11 +381,9 @@
   // 가족용 화면에서만 조각을 끼워 넣는다 (공개 화면은 그대로)
   const mountApp = () => {
     if (tools.isConnected) return;
-    tools.append(replayMini);
     document.body.append(tools);
     sheetHead.append(dateTile, foldBtn);
     sheetHead.after(statusBar);
-    hotelBtn.hidden = !hotel();
     setInterval(() => { if (data && !sheet.hidden) renderStatus(); }, 30000);
   };
 
@@ -409,14 +403,14 @@
     data = d;
     mountApp();
     if (!home) {
-      home = window.TripHome.build(d, { daysUntil, openDay: (i) => selectDay(i), close: () => setHome(false) });
+      home = window.TripHome.build(d, { daysUntil, openDay: (i) => selectDay(i) });
       document.body.append(home);
     }
+    home.classList.remove('enter');
     tools.hidden = false;
     buildDaybar();
     daybar.hidden = false;
     sheet.hidden = false;
-    replayMini.hidden = false;
     document.body.classList.add('trip-on');
     fitTitle();
     level = 'mid';
@@ -432,6 +426,24 @@
     });
   };
 
+  // 오프닝에서 마드리드로 확대되는 동안 여행 홈을 천천히 띄운다 (여행 중이 아닐 때만)
+  const enterHome = (d) => {
+    data = d;
+    if (todayIndex() >= 0) return false;
+    if (!home) {
+      home = window.TripHome.build(d, { daysUntil, openDay: (i) => selectDay(i) });
+      document.body.append(home);
+    }
+    document.body.classList.add('trip-on', 'home-on');
+    buildDaybar();
+    daybar.classList.add('enter');
+    daybar.hidden = false;
+    home.classList.add('enter');
+    home.hidden = false;
+    markDay();
+    return true;
+  };
+
   const hide = () => {
     drawToken += 1; // 그리던 핀이 오프닝 위에 뒤늦게 나타나지 않게
     document.body.classList.remove('trip-on');
@@ -439,9 +451,10 @@
     sheet.hidden = true;
     replayMini.hidden = true;
     tools.hidden = true;
-    if (home) { home.hidden = true; sheet.inert = false; tools.inert = false; document.body.classList.remove('home-on'); }
+    daybar.classList.remove('enter');
+    if (home) { home.hidden = true; home.classList.remove('enter'); sheet.inert = false; tools.inert = false; document.body.classList.remove('home-on'); }
     if (window.Opening?.map) { clearPins(); showFlightRoute(true); }
   };
 
-  window.Trip = { hasKey: !!key, whenReady, show, hide };
+  window.Trip = { hasKey: !!key, whenReady, show, hide, enterHome };
 })();

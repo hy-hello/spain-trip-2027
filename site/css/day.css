@@ -64,7 +64,8 @@
 .day-links b { margin-top: 6px; font-size: 15.5px; }
 .day-links small { font-size: 13px; color: var(--ink-soft); }
 
-/* 떠 있는 상세정보 버튼 */
+/* 떠 있는 상세정보 버튼: 위쪽 정보(i) 버튼으로 옮겨서 숨김 (2026-12-27) */
+.family .trip-on .info-btn { display: none; }
 .family .trip-on .info-btn { z-index: 2; top: auto; right: calc(var(--safe-right) + 16px); bottom: calc(var(--bar-h) + 14px); height: 46px; padding: 0 19px 0 15px; border: 0; border-radius: 999px; background: var(--clay-solid); color: #fff; font-size: 15px; box-shadow: 0 2px 0 var(--clay-edge), 0 8px 18px rgba(70, 40, 20, .26); }
 .family .trip-on .info-btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--clay-edge), 0 3px 8px rgba(70, 40, 20, .3); }
 .home-on .info-btn, .trip-on:has(.sheet[data-level="low"]) .info-btn { visibility: hidden; }
@@ -83,11 +84,13 @@
 .trip-on.day .num-pin.active { background: var(--clay-solid); box-shadow: 0 1px 2px rgba(70, 40, 20, .3), 0 5px 11px rgba(70, 40, 20, .35); }
 
 /* ===== 여행 홈 ===== */
-.home { position: fixed; z-index: 3; left: 0; right: 0; top: calc(var(--safe-top) + 6px); bottom: var(--bar-h); border-radius: 34px 34px 0 0; overflow: hidden; background: #8d3b1f; color: #fff; box-shadow: var(--float); animation: rise .35s ease both; }
+.home { position: fixed; z-index: 3; left: 0; right: 0; top: 0; bottom: var(--bar-h); overflow: hidden; background: #8d3b1f; color: #fff; animation: home-in .3s ease both; }
+/* 오프닝에서 들어올 때는 천천히: 밝아지는 지도 위로 떠오름 */
+.home.enter { animation: home-in 1s cubic-bezier(.22, .7, .2, 1) both; }
+.family .trip-on .daybar.enter { animation: home-in 1s cubic-bezier(.22, .7, .2, 1) both; }
+@keyframes home-in { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
 .home[hidden] { display: none; }
 .home-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 20px; }
-.home-close { position: absolute; z-index: 1; top: 14px; right: 14px; width: 44px; height: 44px; padding: 12px; border: 0; border-radius: 50%; background: rgba(255, 253, 248, .92); color: #2b211a; box-shadow: 0 2px 8px rgba(40, 20, 10, .25); cursor: pointer; }
-.home-close svg { display: block; width: 20px; height: 20px; }
 .hero { display: flex; flex-direction: column; align-items: center; margin: 0 -16px; padding: min(27vh, 236px) 20px 0; text-align: center;
   background: linear-gradient(to bottom, rgba(141, 59, 31, 0) 0, rgba(141, 59, 31, 0) 150px, rgba(141, 59, 31, .86) 285px, #8d3b1f 350px), url("../assets/images/madrid-metropolis.jpg") 50% 0 / 100% auto no-repeat; }
 .hero .flag { width: 38px; height: 38px; border: 2.5px solid #fff; border-radius: 50%; background: linear-gradient(#c60b1e 25%, #ffc400 25% 75%, #c60b1e 75%); box-shadow: 0 2px 8px rgba(40, 20, 10, .35); }
@@ -122,7 +125,7 @@
 .credit a { color: inherit; }
 
 .trip-on button:focus-visible { outline: 3px solid #d99a2b; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .home { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .home, .home.enter, .family .trip-on .daybar.enter { animation: none; } }
 
 /* 넓은 화면(컴퓨터·태블릿): 휴대폰 폭으로 가운데에 모은다 */
 @media (min-width: 700px) {
@@ -130,3 +133,9 @@
   .family .trip-on .daybar { left: 0; right: 0; }
   .family .trip-on .info-btn { right: calc(50% - 244px); }
 }
+/* 여행 홈에서는 지도 출처 표시를 숨김 (일정 화면에서는 보임) */
+.home-on .maplibregl-ctrl-bottom-left { visibility: hidden; }
+
+/* 지도 출처 버튼은 정보(i) 버튼과 헷갈리지 않게 © 모양으로 */
+.trip-on .maplibregl-ctrl-attrib-button { background-image: none !important; display: grid; place-items: center; }
+.trip-on .maplibregl-ctrl-attrib-button::after { content: "©"; font-size: 15px; font-weight: 700; color: #6b5d51; }
