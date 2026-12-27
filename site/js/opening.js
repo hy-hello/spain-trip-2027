@@ -13,8 +13,6 @@
   const TO_MADRID_MS = 1900;
   const MADRID_ZOOM = 12;
 
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   const titleEl = document.getElementById('title');
   const skipBtn = document.getElementById('skip');
   const replayBtn = document.getElementById('replay');
@@ -257,7 +255,7 @@
     replayBtn.hidden = true;
     skipBtn.hidden = false;
 
-    // '동작 줄이기'가 켜져 있어도 비행 장면은 보여 준다. 화면이 크게 움직이는 확대만 뺀다 (03-specs/01-opening-flight.md)
+    // '동작 줄이기' 설정과 상관없이 항상 전체 장면을 보여 준다 (사용자 결정, 03-specs/01-opening-flight.md)
     // 1) 제목 등장
     await wait(TITLE_DELAY);
     if (!alive()) return;
@@ -268,12 +266,7 @@
     // 2) 비행
     if (!(await flyPlane(id))) return;
 
-    // 3) 도착 → 스페인 → 마드리드 확대 ('동작 줄이기'면 확대 없이 바로 마드리드)
-    if (reduceMotion) {
-      await wait(500);
-      if (!alive()) return;
-      return finish();
-    }
+    // 3) 도착 → 스페인 → 마드리드 확대
     planeEl.classList.add('gone');
     await wait(250);
     if (!alive()) return;
@@ -294,6 +287,8 @@
   window.Opening = { map, replay: play };
 
   skipBtn.addEventListener('click', () => { runId++; finish(); });
+  // 사파리가 예전 화면을 그대로 되살려도(뒤로 가기·탭 다시 열기) 비행 장면부터 다시
+  window.addEventListener('pageshow', (e) => { if (e.persisted && map.loaded()) play(); });
   replayBtn.addEventListener('click', play);
 
   // 가족용(낮) 지도: 모래색 땅, 청록 물, 올리브 공원, 따뜻한 길 (04-design/design.md '따뜻한 테마')

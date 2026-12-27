@@ -56,7 +56,7 @@
     button.className = 'info-btn';
     // 동그라미 i 아이콘 + 글자 (03-specs/04-trip-info.md)
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="2"/>' +
-      '<path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.35" fill="currentColor"/></svg><span>정보</span>';
+      '<path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.35" fill="currentColor"/></svg><span>상세정보</span>';
     button.setAttribute('aria-haspopup', 'dialog');
     button.hidden = true;
 
