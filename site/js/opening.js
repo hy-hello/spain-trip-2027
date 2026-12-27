@@ -8,7 +8,7 @@
 
   // 시간 (설계도의 처음 값)
   const TITLE_DELAY = 300;
-  const FLIGHT_MS = 4500;
+  const FLIGHT_MS = 7500;   // 2026-12-27: 처음(4500)보다 0.6배 속도로 느리게
   const TO_SPAIN_MS = 1500;
   const TO_MADRID_MS = 1900;
   const MADRID_ZOOM = 12;
@@ -115,12 +115,12 @@
   // ---------- 밤 그림자 (열쇠 화면 전용) ----------
   // 밝은 지도 위에 검은 반투명 띠를 깔고, 경계(edge, 경도)보다 서쪽만 밤으로 덮는다.
   // 경계 근처는 여러 겹의 옅은 띠로 부드럽게 번지게 한다.
-  // 밤: 짙은 남색 하늘 + 도시 불빛, 경계는 일출 그라데이션 (03-specs/01-opening-flight.md '야경과 일출')
+  // 밤: 블랙 테마 + 금빛 해안선·회색 국경선, 경계는 일출 그라데이션 (03-specs/01-opening-flight.md '블랙 밤과 일출')
   const NIGHT = 0.9;      // 가장 진한 밤의 농도
   const BAND = 46;        // 일출 그라데이션 폭 (경도)
   const STEPS = 64;       // 띠 개수가 많을수록 경계가 매끄러움
-  // 낮(0) → 밤(1) 색: 호박색 → 장밋빛 → 보라 → 남색 → 깊은 밤
-  const SKY = [[0, [243, 181, 98]], [0.22, [222, 120, 120]], [0.45, [112, 70, 140]], [0.7, [34, 40, 92]], [1, [10, 16, 48]]];
+  // 낮(0) → 밤(1) 색: 호박색 → 장밋빛 → 보라 → 먹색 → 검정
+  const SKY = [[0, [243, 181, 98]], [0.22, [222, 120, 120]], [0.45, [112, 70, 140]], [0.72, [30, 28, 40]], [1, [11, 11, 12]]];
   const skyAt = (x) => {
     let i = 0;
     while (i < SKY.length - 2 && x > SKY[i + 1][0]) i++;
@@ -151,49 +151,24 @@
       if (e > w) feats.push(strip(w, e, o * strength, skyAt(x)));
     }
     map.getSource('night').setData({ type: 'FeatureCollection', features: feats });
-    // 도시 불빛: 밤 쪽에서만 켜지고, 해가 다가오면 꺼짐
-    if (map.getLayer('city-lights')) {
-      const lit = ['interpolate', ['linear'], ['get', 'lon'], edge - BAND * 0.62, 1, edge - BAND * 0.25, 0];
-      map.setPaintProperty('city-lights', 'circle-opacity', ['*', strength, lit]);
-      map.setPaintProperty('city-glow', 'circle-opacity', ['*', 0.5 * strength, lit]);
+    // 어두운 화면에서 대륙이 보이게 그린 선: 남은 밤이 걷히면 함께 사라짐
+    if (map.getLayer('night-coast')) {
+      map.setPaintProperty('night-coast', 'line-opacity', 0.6 * strength);
+      map.setPaintProperty('night-border', 'line-opacity', 0.35 * strength);
     }
-  };
-  // 지도에 들어 있는 도시 위치를 모아 불빛 점으로 (없으면 큰 도시 몇 곳)
-  const FALLBACK_CITIES = [[126.98, 37.57], [116.4, 39.9], [121.47, 31.23], [139.69, 35.69], [37.62, 55.75], [28.98, 41.01],
-    [2.35, 48.86], [-0.13, 51.51], [13.4, 52.52], [12.5, 41.9], [-3.7, 40.42], [2.17, 41.39], [77.21, 28.61], [72.88, 19.08],
-    [55.27, 25.2], [51.39, 35.69], [69.24, 41.3], [76.95, 43.24], [104.07, 30.67], [87.62, 43.82], [30.52, 50.45], [21.01, 52.23],
-    [16.37, 48.21], [19.04, 47.5], [23.73, 37.98], [31.24, 30.04], [44.37, 33.31], [60.6, 56.84], [82.92, 55.03], [-9.14, 38.72]];
-  const collectCities = () => {
-    const seen = new Set();
-    const pts = [];
-    let feats = [];
-    try { feats = map.querySourceFeatures('openmaptiles', { sourceLayer: 'place' }); } catch { /* 소스 이름이 다르면 대체 목록 */ }
-    for (const f of feats) {
-      const cls = f.properties.class;
-      if (!['city', 'town'].includes(cls) || f.geometry.type !== 'Point') continue;
-      const [lon, lat] = f.geometry.coordinates;
-      const key = `${lon.toFixed(1)},${lat.toFixed(1)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const rank = f.properties.rank ?? 10;
-      pts.push({ lon, lat, r: cls === 'city' ? Math.max(1.4, 3.2 - rank * 0.18) : 1.1 });
-    }
-    if (pts.length < 15) FALLBACK_CITIES.forEach(([lon, lat]) => pts.push({ lon, lat, r: 2.4 }));
-    return { type: 'FeatureCollection', features: pts.map(({ lon, lat, r }) => ({ type: 'Feature', properties: { lon, r },
-      geometry: { type: 'Point', coordinates: [lon, lat] } })) };
   };
   const addNightLayer = () => {
     if (!DAY) return;
     map.addSource('night', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'night', type: 'fill', source: 'night',
       paint: { 'fill-color': ['get', 'c'], 'fill-opacity': ['get', 'o'], 'fill-antialias': false } });
-    map.addSource('city-lights', { type: 'geojson', data: collectCities() });
-    map.addLayer({ id: 'city-glow', type: 'circle', source: 'city-lights',
-      paint: { 'circle-color': '#ffc864', 'circle-radius': ['*', ['get', 'r'], 4], 'circle-blur': 1, 'circle-opacity': 0 } });
-    map.addLayer({ id: 'city-lights', type: 'circle', source: 'city-lights',
-      paint: { 'circle-color': '#fff3cf', 'circle-radius': ['get', 'r'], 'circle-blur': 0.4, 'circle-opacity': 0 } });
-    // 처음 그릴 때 아직 안 받은 지도 조각이 있으면 한 번 더 모음
-    map.once('idle', () => map.getSource('city-lights')?.setData(collectCities()));
+    // 해안선(물 경계)은 은은한 금색, 나라 경계는 옅은 회색 — 밤 그림자 위에 그림
+    map.addLayer({ id: 'night-coast', type: 'line', source: 'openmaptiles', 'source-layer': 'water',
+      filter: ['==', ['get', 'class'], 'ocean'],
+      paint: { 'line-color': '#e8c27a', 'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.6, 5, 1.2], 'line-opacity': 0 } });
+    map.addLayer({ id: 'night-border', type: 'line', source: 'openmaptiles', 'source-layer': 'boundary',
+      filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+      paint: { 'line-color': '#c9c9cf', 'line-width': 0.6, 'line-opacity': 0 } });
   };
   // 남은 밤을 천천히 걷어 냄
   const fadeNight = (ms, id) => new Promise((resolve) => {
@@ -211,7 +186,7 @@
   });
   const setDayTheme = (on) => {
     document.body.classList.toggle('day', on);
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', on ? '#f4ecdd' : '#0a1030');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', on ? '#f4ecdd' : '#0b0b0c');
   };
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -240,7 +215,7 @@
       if (DAY) {
         // 비행기가 지나간 뒤쪽(동쪽)부터 낮. 처음엔 조금 늦게 따라오다 도착할 때 따라잡는다.
         setNight(here[0] + 4 + 46 * Math.pow(1 - t, 2));
-        if (t > 0.55 && !document.body.classList.contains('day')) setDayTheme(true);
+        if (t > 0.8 && !document.body.classList.contains('day')) setDayTheme(true); // 밤이 제목 쪽까지 걷힐 즈음
       }
       if (i < last) plane.setRotation(turf.bearing(turf.point(a), turf.point(b)));
 
