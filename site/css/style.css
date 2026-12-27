@@ -444,7 +444,12 @@ body.day .maplibregl-ctrl-attrib-button { filter: none; }
   padding-right: calc(var(--safe-right) + 24px);
 }
 .family.trip-on .title, .family .trip-on .title { padding-right: calc(var(--safe-right) + 76px); }
-.family .title h1 { font-size: 25px; line-height: 1.22; text-wrap: balance; word-break: keep-all; }
+.family .title h1 { font-size: 25px; line-height: 1.22; white-space: pre; }
+/* 일정 화면: 제목은 폭 전체, 버튼은 날짜 줄 오른쪽으로 (#title로 정보 버튼 규칙보다 우선) */
+.family .trip-on #title { padding-right: calc(var(--safe-right) + 24px); }
+.family .trip-on .replay-mini,
+.family .trip-on .info-btn { top: var(--title-btn-top, calc(var(--safe-top) + 26px)); }
+.family .trip-on .maplibregl-ctrl-bottom-left { top: calc(var(--title-btn-top, calc(var(--safe-top) + 26px)) + 54px); }
 .family .pill { right: calc(var(--safe-right) + 16px); }
 .family .replay-mini { right: calc(var(--safe-right) + 16px); }
 .family .daybar {

@@ -24,10 +24,29 @@
     if (!d) return;
     document.documentElement.classList.add('family');
     if (d.title) {
-      document.querySelector('#title h1').textContent = d.title;
-      document.title = d.title;
+      document.querySelector('#title h1').textContent = d.title; // 줄바꿈(\n)은 CSS에서 두 줄로
+      document.title = d.title.replace(/\s*\n\s*/g, ' ');
     }
+    fitTitle();
+    document.fonts?.ready.then(fitTitle);
   });
+
+  // 가족용 제목을 한 줄에 맞춤: 폭에 넘치면 글씨를 조금씩 줄인다 (25px → 최소 16px)
+  // 그리고 일정 화면의 버튼들을 날짜 줄 높이에 맞춘다 (03-specs/03-private-details.md)
+  function fitTitle() {
+    if (!document.documentElement.classList.contains('family')) return;
+    const h1 = document.querySelector('#title h1');
+    let size = 25;
+    h1.style.fontSize = `${size}px`;
+    while (h1.scrollWidth > h1.clientWidth + 0.5 && size > 16) {
+      size -= 0.5;
+      h1.style.fontSize = `${size}px`;
+    }
+    const titleEl = document.getElementById('title');
+    const shift = titleEl.classList.contains('show') ? 0 : 8; // 나타나기 전엔 8px 위에 있음
+    const d = document.querySelector('#title .dates').getBoundingClientRect();
+    document.documentElement.style.setProperty('--title-btn-top', `${Math.round(d.top + shift + d.height / 2 - 22)}px`);
+  }
 
   const $ = (id) => document.getElementById(id);
   const sheet = $('sheet');
@@ -49,7 +68,11 @@
   // ---------- 일정판 높이 ----------
   const daybarH = () => daybar.getBoundingClientRect().height;
   // 제목(두 줄일 수도 있음) 아래 끝 — 다이나믹 아일랜드 여백까지 포함된 실제 위치
-  const titleBottom = () => document.querySelector('#title .dates').getBoundingClientRect().bottom;
+  const titleBottom = () => {
+    const dates = document.querySelector('#title .dates').getBoundingClientRect().bottom;
+    const btn = replayMini.hidden ? 0 : replayMini.getBoundingClientRect().bottom;
+    return Math.max(dates, btn);
+  };
   const heights = () => {
     const H = window.innerHeight;
     const headH = sheetHead.getBoundingClientRect().height;
@@ -269,6 +292,7 @@
   }, { passive: true });
 
   window.addEventListener('resize', () => {
+    fitTitle();
     if (!sheet.hidden) setHeight(heights()[level], false);
   });
 
@@ -282,6 +306,7 @@
     sheet.hidden = false;
     replayMini.hidden = false;
     document.body.classList.add('trip-on');
+    fitTitle();
     level = 'mid';
     map().setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     showFlightRoute(false);
