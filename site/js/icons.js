@@ -14,6 +14,7 @@
     ticket: fill('M22 10V6c0-1.11-.9-2-2-2H4c-1.1 0-1.99.89-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-9 7.5h-2v-2h2v2zm0-4.5h-2v-2h2v2zm0-4.5h-2v-2h2v2z'),
     pin: fill('M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z'),
     info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.35" fill="currentColor"/></svg>',
+    bus: fill('M4 16c0 .88.39 1.67 1 2.22V20a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h8v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm9 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm1.5-6H6V6h12v5z'),
     home: fill('M12 3L3 10.5V21h6.5v-6h5v6H21V10.5z'),
     route: line('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'),
     list: line('M4 6.5l1.5 1.5L8 5M4 13.5l1.5 1.5L8 12M12 7h8M12 14h8M12 20h8M5 20h.01'),
@@ -25,7 +26,7 @@
     dot: '<i class="plain" aria-hidden="true"></i>',
   };
   // 일정 글자를 보고 종류 아이콘 고르기 (위에서부터 먼저 맞는 것)
-  const kinds = [[/공항|출발$/, 'plane'], [/조식|식사|점심|저녁/, 'food'], [/이동/, 'walk'], [/호텔|체크|짐|휴식 및 공항/, 'bed'], [/카페/, 'cafe'],
+  const kinds = [[/버스/, 'bus'], [/공항|출발$|입국/, 'plane'], [/조식|식사|점심|저녁/, 'food'], [/이동/, 'walk'], [/호텔|체크|짐|휴식 및 공항/, 'bed'], [/카페/, 'cafe'],
     [/미술관|왕궁|성당|CaixaForum|관람/, 'museum'], [/쇼핑|시장/, 'bag'], [/산책|광장|공원|구시가지/, 'walk']];
   I.kind = (text) => I[kinds.find(([re]) => re.test(text))?.[1] || 'dot'];
   window.TripIcons = I;
