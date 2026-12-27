@@ -8,7 +8,7 @@
 
   // 시간 (설계도의 처음 값)
   const TITLE_DELAY = 300;
-  const FLIGHT_MS = 7500;   // 2026-12-27: 처음(4500)보다 0.6배 속도로 느리게
+  const FLIGHT_MS = 5000;   // 2026-12-27: 처음(4500)의 0.9배 속도
   const TO_SPAIN_MS = 1500;
   const TO_MADRID_MS = 1900;
   const MADRID_ZOOM = 12;
@@ -115,20 +115,11 @@
   // ---------- 밤 그림자 (열쇠 화면 전용) ----------
   // 밝은 지도 위에 검은 반투명 띠를 깔고, 경계(edge, 경도)보다 서쪽만 밤으로 덮는다.
   // 경계 근처는 여러 겹의 옅은 띠로 부드럽게 번지게 한다.
-  // 밤: 블랙 테마 + 금빛 해안선·회색 국경선, 경계는 일출 그라데이션 (03-specs/01-opening-flight.md '블랙 밤과 일출')
+  // 밤: 블랙 테마 + 금빛 해안선·회색 국경선. 경계는 검정→투명만, 비행기 바로 뒤를 따라감 (03-specs/01-opening-flight.md)
   const NIGHT = 0.9;      // 가장 진한 밤의 농도
-  const BAND = 46;        // 일출 그라데이션 폭 (경도)
+  const BAND = 30;        // 밤→낮 번지는 폭 (경도)
   const STEPS = 64;       // 띠 개수가 많을수록 경계가 매끄러움
-  // 낮(0) → 밤(1) 색: 호박색 → 장밋빛 → 보라 → 먹색 → 검정
-  const SKY = [[0, [243, 181, 98]], [0.22, [222, 120, 120]], [0.45, [112, 70, 140]], [0.72, [30, 28, 40]], [1, [11, 11, 12]]];
-  const skyAt = (x) => {
-    let i = 0;
-    while (i < SKY.length - 2 && x > SKY[i + 1][0]) i++;
-    const [x0, c0] = SKY[i];
-    const [x1, c1] = SKY[i + 1];
-    const f = Math.min(1, Math.max(0, (x - x0) / (x1 - x0)));
-    return `rgb(${c0.map((v, k) => Math.round(v + (c1[k] - v) * f)).join(',')})`;
-  };
+  const NIGHT_COLOR = '#0b0b0c';
   let nightEdge = 200;
   let nightStrength = 1;
   const strip = (w, e, o, c) => ({ type: 'Feature', properties: { o, c },
@@ -140,15 +131,13 @@
     const clamp = (x) => Math.max(-180, Math.min(180, x));
     const feats = [];
     const solidEast = clamp(edge - BAND);
-    if (solidEast > -180) feats.push(strip(-180, solidEast, NIGHT * strength, skyAt(1)));
+    if (solidEast > -180) feats.push(strip(-180, solidEast, NIGHT * strength, NIGHT_COLOR));
     for (let i = 0; i < STEPS; i++) {
       const e = clamp(edge - (i * BAND) / STEPS);
       const w = clamp(edge - ((i + 1) * BAND) / STEPS);
       const x = (i + 0.5) / STEPS;
       const soft = x * x * (3 - 2 * x); // smoothstep
-      // 경계 근처는 노을빛이 살짝 더 보이게
-      const o = Math.min(NIGHT, NIGHT * soft + 0.2 * Math.sin(Math.PI * Math.min(1, x * 1.6)));
-      if (e > w) feats.push(strip(w, e, o * strength, skyAt(x)));
+      if (e > w) feats.push(strip(w, e, NIGHT * soft * strength, NIGHT_COLOR));
     }
     map.getSource('night').setData({ type: 'FeatureCollection', features: feats });
     // 어두운 화면에서 대륙이 보이게 그린 선: 남은 밤이 걷히면 함께 사라짐
@@ -213,8 +202,8 @@
       setLine(route.slice(0, i + 1).concat([here]));
       plane.setLngLat(here);
       if (DAY) {
-        // 비행기가 지나간 뒤쪽(동쪽)부터 낮. 처음엔 조금 늦게 따라오다 도착할 때 따라잡는다.
-        setNight(here[0] + 4 + 46 * Math.pow(1 - t, 2));
+        // 비행기가 지나간 자리부터 낮: 경계가 비행기 바로 뒤를 따라감
+        setNight(here[0] + BAND * 0.5 + 2);
         if (t > 0.8 && !document.body.classList.contains('day')) setDayTheme(true); // 밤이 제목 쪽까지 걷힐 즈음
       }
       if (i < last) plane.setRotation(turf.bearing(turf.point(a), turf.point(b)));
