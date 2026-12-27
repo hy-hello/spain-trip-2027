@@ -1,5 +1,5 @@
 // 오프닝 비행 & 도착 확대 — 설계도: 03-specs/01-opening-flight.md
-(() => {
+(async () => {
   // 장소 좌표 [경도, 위도]
   const ICN = [126.4505, 37.4602];     // 인천국제공항
   const MAD = [-3.5676, 40.4983];      // 마드리드 바라하스 공항
@@ -21,7 +21,11 @@
   const noticeEl = document.getElementById('notice');
 
   // 링크에 열쇠(#k=)가 있는지 — 설계도: 03-specs/03-private-details.md
-  const hasKey = /(^#|&)k=/.test(location.hash);
+  const hasKey = window.Trip.hasKey;
+
+  // 열쇠로 일정이 풀렸을 때만 '밤 → 낮' 연출 (공개 화면은 지금처럼 어두운 지도 고정)
+  const DAY = !!(await window.Trip.whenReady);
+  const GOLD_LINE = DAY ? '#d4a24c' : '#e8c27a';
 
   // 가운데 안내 카드에 마드리드 점이 가리지 않게, 지도 중심을 위로 올림
   const finalPadding = () => (hasKey ? {} : { bottom: 240 });
@@ -34,11 +38,14 @@
   })();
 
   // 화면 크기에 맞춘 여백: 위는 제목, 아래는 버튼 자리
-  const worldPadding = () => ({ top: 130, bottom: 110, left: 28, right: 28 });
+  // 가족용 화면은 제목이 두 줄일 수 있고 다이나믹 아일랜드 여백도 있어서, 제목 실제 높이에 맞춘다
+  const worldPadding = () => (DAY
+    ? { top: document.querySelector('#title .dates').getBoundingClientRect().bottom + 28, bottom: 110, left: 28, right: 28 }
+    : { top: 130, bottom: 110, left: 28, right: 28 });
 
   const map = new maplibregl.Map({
     container: 'map',
-    style: 'https://tiles.openfreemap.org/styles/dark',
+    style: `https://tiles.openfreemap.org/styles/${DAY ? 'positron' : 'dark'}`,
     bounds: routeBounds,
     fitBoundsOptions: { padding: worldPadding() },
     attributionControl: false,
@@ -73,7 +80,7 @@
   const useKoreanLabels = () => {
     for (const layer of map.getStyle().layers) {
       if (layer.type !== 'symbol') continue;
-      if (/^(road_oneway|highway_name)/.test(layer.id)) {
+      if (/^(road_oneway|highway_name|highway-name|highway-shield|road_shield)/.test(layer.id)) {
         map.setLayoutProperty(layer.id, 'visibility', 'none'); // 깔끔하게: 도로 글씨·일방통행 화살표 숨김
         continue;
       }
@@ -83,7 +90,7 @@
   };
 
   // 비행하는 동안에는 지도 위 나라·도시 글씨를 숨겨 겹치지 않게
-  const placeLayers = () => map.getStyle().layers.filter((l) => l.id.startsWith('place_')).map((l) => l.id);
+  const placeLayers = () => map.getStyle().layers.filter((l) => /^(place_|label_)/.test(l.id)).map((l) => l.id);
   const showPlaceLabels = (on) => {
     for (const id of placeLayers()) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   };
@@ -101,10 +108,62 @@
     map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } } });
     map.addLayer({ id: 'route-glow', type: 'line', source: 'route',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#e8c27a', 'line-width': 8, 'line-opacity': 0.18, 'line-blur': 4 } });
+      paint: { 'line-color': GOLD_LINE, 'line-width': 8, 'line-opacity': 0.18, 'line-blur': 4 } });
     map.addLayer({ id: 'route-line', type: 'line', source: 'route',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#e8c27a', 'line-width': 2.2 } });
+      paint: { 'line-color': GOLD_LINE, 'line-width': 2.2 } });
+  };
+
+  // ---------- 밤 그림자 (열쇠 화면 전용) ----------
+  // 밝은 지도 위에 검은 반투명 띠를 깔고, 경계(edge, 경도)보다 서쪽만 밤으로 덮는다.
+  // 경계 근처는 여러 겹의 옅은 띠로 부드럽게 번지게 한다.
+  const NIGHT = 0.9;      // 가장 진한 밤의 농도
+  const BAND = 34;        // 번지는 폭 (경도)
+  const STEPS = 48;       // 띠 개수가 많을수록 경계가 매끄러움
+  let nightEdge = 200;
+  let nightStrength = 1;
+  const strip = (w, e, o) => ({ type: 'Feature', properties: { o },
+    geometry: { type: 'Polygon', coordinates: [[[w, -85], [e, -85], [e, 85], [w, 85], [w, -85]]] } });
+  const setNight = (edge, strength = 1) => {
+    if (!DAY) return;
+    nightEdge = edge;
+    nightStrength = strength;
+    const clamp = (x) => Math.max(-180, Math.min(180, x));
+    const feats = [];
+    const solidEast = clamp(edge - BAND);
+    if (solidEast > -180) feats.push(strip(-180, solidEast, NIGHT * strength));
+    for (let i = 0; i < STEPS; i++) {
+      const e = clamp(edge - (i * BAND) / STEPS);
+      const w = clamp(edge - ((i + 1) * BAND) / STEPS);
+      const x = (i + 0.5) / STEPS;
+      const soft = x * x * (3 - 2 * x); // 가장자리를 부드럽게 (smoothstep)
+      if (e > w) feats.push(strip(w, e, NIGHT * strength * soft));
+    }
+    map.getSource('night').setData({ type: 'FeatureCollection', features: feats });
+  };
+  const addNightLayer = () => {
+    if (!DAY) return;
+    map.addSource('night', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'night', type: 'fill', source: 'night',
+      paint: { 'fill-color': '#0b0b0c', 'fill-opacity': ['get', 'o'], 'fill-antialias': false } });
+  };
+  // 남은 밤을 천천히 걷어 냄
+  const fadeNight = (ms, id) => new Promise((resolve) => {
+    if (!DAY) return resolve();
+    const from = nightStrength;
+    let start = 0;
+    const step = (now) => {
+      if (id !== runId) return resolve();
+      if (!start) start = now;
+      const t = Math.min((now - start) / ms, 1);
+      setNight(nightEdge, from * (1 - t));
+      if (t < 1) requestAnimationFrame(step); else resolve();
+    };
+    requestAnimationFrame(step);
+  });
+  const setDayTheme = (on) => {
+    document.body.classList.toggle('day', on);
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', on ? '#f2f3f0' : '#0b0b0c');
   };
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -130,6 +189,11 @@
 
       setLine(route.slice(0, i + 1).concat([here]));
       plane.setLngLat(here);
+      if (DAY) {
+        // 비행기가 지나간 뒤쪽(동쪽)부터 낮. 처음엔 조금 늦게 따라오다 도착할 때 따라잡는다.
+        setNight(here[0] + 4 + 46 * Math.pow(1 - t, 2));
+        if (t > 0.55 && !document.body.classList.contains('day')) setDayTheme(true);
+      }
       if (i < last) plane.setRotation(turf.bearing(turf.point(a), turf.point(b)));
 
       if (t < 1) frame = requestAnimationFrame(step);
@@ -149,6 +213,7 @@
     madDot.remove();
     showPlaceLabels(true);
     map.jumpTo({ center: MADRID, zoom: MADRID_ZOOM, padding: finalPadding() });
+    if (DAY) { setNight(nightEdge, 0); setDayTheme(true); }
     titleEl.classList.add('show');
     skipBtn.hidden = true;
     map.dragPan.enable();
@@ -187,6 +252,7 @@
     icnDot.addTo(map);
     madDot.addTo(map);
     showPlaceLabels(false);
+    if (DAY) { setDayTheme(false); setNight(200, 1); }
     titleEl.classList.remove('show');
     replayBtn.hidden = true;
     skipBtn.hidden = false;
@@ -210,6 +276,7 @@
     icnDot.remove();
     showPlaceLabels(true);
     map.fitBounds(SPAIN, { padding: worldPadding(), duration: TO_SPAIN_MS, essential: true });
+    fadeNight(TO_SPAIN_MS + 400, id);
     await moveDone();
     if (!alive()) return;
     madDot.remove();
@@ -227,6 +294,7 @@
 
   map.on('load', () => {
     useKoreanLabels();
+    addNightLayer();
     addRouteLayers();
     collapseAttribution();
     play();

@@ -7,6 +7,8 @@
   --card: rgba(16, 16, 18, 0.72);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 * { box-sizing: border-box; }
@@ -35,13 +37,33 @@ html, body {
   left: 0;
   right: 0;
   padding: calc(var(--safe-top) + 28px) 24px 48px;
-  background: linear-gradient(to bottom, rgba(11, 11, 12, 0.92), rgba(11, 11, 12, 0));
   pointer-events: none;
   opacity: 0;
   transform: translateY(-8px);
   transition: opacity 0.9s ease, transform 0.9s ease;
 }
 .title.show { opacity: 1; transform: none; }
+.title h1, .title .dates { transition: color 1.2s ease; }
+/* 제목 뒤 그러데이션: 밤(어두움)과 낮(밝음)을 겹쳐 두고 바꿔 끼움 */
+.title::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, rgba(11, 11, 12, 0.92), rgba(11, 11, 12, 0));
+  transition: opacity 1.2s ease;
+}
+body.day .title::before { opacity: 0; }
+/* 낮 테마용 밝은 그러데이션 (열쇠 화면) — 평소엔 숨김 */
+.title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, rgba(242, 243, 240, 0.95), rgba(242, 243, 240, 0));
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
 
 .title h1 {
   margin: 0;
@@ -347,7 +369,14 @@ html, body {
 .item.has-place { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .item.has-place:active, .item.active { background: rgba(232, 194, 122, 0.08); }
 
-/* 지도 위 번호 핀 */
+/* 지도 위 번호 핀 (바깥 상자는 지도가 움직이고, 안쪽 버튼만 나타나는 효과) */
+.num-pin-wrap { width: 28px; height: 28px; }
+.num-pin.enter { animation: pin-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.num-pin.leaving { opacity: 0; transform: scale(0.6); transition: opacity 0.15s ease, transform 0.15s ease; }
+@keyframes pin-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.4); }
+  to { opacity: 1; transform: none; }
+}
 .num-pin {
   width: 28px;
   height: 28px;
@@ -380,9 +409,56 @@ html, body {
   right: 6px;
 }
 
+/* ===== 낮(밝은) 테마 — 열쇠 화면 전용 (04-design/design.md) ===== */
+body.day { --text: #1b1b1d; --muted: #6e6e73; --card: rgba(255, 255, 255, 0.82); background: #f2f3f0; }
+body.day .title::after { opacity: 1; }
+body.day .title h1 { color: #1b1b1d; }
+body.day .title .dates { color: #b5832a; }
+
+body.day .pill,
+body.day .replay-mini { border-color: rgba(0, 0, 0, 0.1); color: #1b1b1d; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); }
+body.day .replay-mini { color: #b5832a; border-color: rgba(181, 131, 42, 0.4); }
+body.day .dot-label { color: #6e6e73; }
+
+body.day .daybar { background: rgba(250, 250, 248, 0.96); border-top-color: rgba(0, 0, 0, 0.07); }
+body.day .day-chip { background: rgba(0, 0, 0, 0.035); border-color: rgba(0, 0, 0, 0.07); color: #1b1b1d; }
+body.day .day-chip span { color: #6e6e73; }
+body.day .day-chip.on { background: var(--gold); border-color: var(--gold); color: #141414; }
+body.day .day-chip.on span { color: rgba(20, 20, 20, 0.7); }
+
+body.day .sheet { background: rgba(255, 255, 255, 0.92); border-color: rgba(0, 0, 0, 0.07); box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.08); }
+body.day .handle { background: rgba(0, 0, 0, 0.18); }
+body.day .day-n { color: #b5832a; }
+body.day .item::before { background: rgba(0, 0, 0, 0.1); }
+body.day .mark.dot { background: #c7c7cc; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.95); }
+body.day .memo { color: #b5832a; }
+body.day .item.has-place:active, body.day .item.active { background: rgba(232, 194, 122, 0.16); }
+body.day .num-pin { border-color: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
+
+body.day .maplibregl-ctrl-attrib { background: rgba(255, 255, 255, 0.7) !important; }
+body.day .maplibregl-ctrl-attrib-button { filter: none; }
+
+/* ===== 가족용 화면: 다이나믹 아일랜드·홈 막대·가로 화면 대응 (04-design/design.md) ===== */
+.family .title {
+  padding-left: calc(var(--safe-left) + 24px);
+  padding-right: calc(var(--safe-right) + 24px);
+}
+.family.trip-on .title, .family .trip-on .title { padding-right: calc(var(--safe-right) + 76px); }
+.family .title h1 { font-size: 25px; line-height: 1.22; text-wrap: balance; word-break: keep-all; }
+.family .pill { right: calc(var(--safe-right) + 16px); }
+.family .replay-mini { right: calc(var(--safe-right) + 16px); }
+.family .daybar {
+  padding-left: calc(var(--safe-left) + 12px);
+  padding-right: calc(var(--safe-right) + 12px);
+}
+.family .sheet-head { padding-left: calc(var(--safe-left) + 20px); padding-right: calc(var(--safe-right) + 20px); }
+.family .timeline { padding-left: calc(var(--safe-left) + 12px); padding-right: calc(var(--safe-right) + 16px); }
+.family .maplibregl-ctrl-bottom-left { left: var(--safe-left); bottom: var(--safe-bottom); }
+.family .trip-on .maplibregl-ctrl-bottom-left { bottom: auto; left: auto; right: calc(var(--safe-right) + 6px); }
+
 /* 휴대폰 '동작 줄이기' 설정 */
 @media (prefers-reduced-motion: reduce) {
   .title, .plane-shape { transition: none; }
-  .pin::after, .notice, .daybar, .sheet { animation: none; }
+  .pin::after, .notice, .daybar, .sheet, .num-pin.enter { animation: none; }
   .sheet { transition: none; }
 }
