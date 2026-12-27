@@ -389,10 +389,16 @@
 
   // ---------- 여행 홈 ----------
   let home = null;
+  // 사파리 위쪽 주소 영역 색: 홈에서는 홈과 같은 갈색, 일정 화면에서는 크림색
+  const HOME_BROWN = '#8d3b1f';
+  const barColor = (atHome) => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', atHome ? HOME_BROWN : '#f4ecdd');
+    document.documentElement.style.backgroundColor = atHome ? HOME_BROWN : '';
+  };
   const setHome = (on) => {
     if (!home) return;
     home.hidden = !on;
-    window.scrollTo(0, 0); // 홈은 페이지 전체가 스크롤되므로 들어오고 나갈 때 맨 위로
+    barColor(on);
     sheet.inert = on;
     tools.inert = on;
     document.body.classList.toggle('home-on', on);
@@ -441,6 +447,7 @@
     daybar.hidden = false;
     home.classList.add('enter');
     home.hidden = false;
+    barColor(true);
     markDay();
     return true;
   };
@@ -453,6 +460,7 @@
     replayMini.hidden = true;
     tools.hidden = true;
     daybar.classList.remove('enter');
+    barColor(false);
     if (home) { home.hidden = true; home.classList.remove('enter'); sheet.inert = false; tools.inert = false; document.body.classList.remove('home-on'); }
     if (window.Opening?.map) { clearPins(); showFlightRoute(true); }
   };
