@@ -415,8 +415,12 @@
   animation: home-in 0.3s ease both;
 }
 /* 로딩 뒤 마드리드로 확대되는 동안 홈과 날짜 줄이 천천히 나타난다 (trip.js show의 intro) */
-.intro .home, .intro .daybar { animation-duration: 1s; animation-delay: 0.8s; }
-.intro .top-cover { animation: intro-fade 1s ease 0.8s both; }
+.intro .home, .intro .daybar { animation-duration: 1s; animation-delay: 1.4s; }
+.intro .top-cover { animation: intro-fade 1s ease 1.4s both; }
+.intro-glow {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0; mix-blend-mode: screen; --x: 50%; --y: 50%; --r: 0px;
+  background: radial-gradient(circle at var(--x) var(--y), #ffd99acc 0, #e8c27a55 calc(var(--r) * 0.35 + 30px), transparent calc(var(--r) * 0.8 + 90px));
+}
 .intro .sheet, .intro #map-tools { visibility: hidden; }
 @keyframes intro-fade { from { opacity: 0; } }
 @keyframes home-in {

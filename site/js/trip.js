@@ -161,6 +161,86 @@
   const MADRID = [-3.7038, 40.4168];
   const INTRO_ZOOM = 4.6;
   let introMs = 0;
+  let veil = null;
+  // 확대 중 검은 테마: 첫 화면과 같은 색(땅·바다·국경)을 지도 위에 덮고,
+  // 마드리드 중심부터 구멍을 넓혀 빛이 퍼지듯 밝힌다. 가장자리는 24단계로 부드럽게.
+  const DARK = { land: '#2c2c31', sea: '#0b0b0d', border: '#6e6e76' };
+  const WORLD = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
+  const ring = (km) => {
+    const k = Math.cos((MADRID[1] * Math.PI) / 180);
+    const pts = [];
+    for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * 2 * Math.PI;
+      const lat = MADRID[1] + (km * Math.sin(a)) / 110.57;
+      pts.push([MADRID[0] + (km * Math.cos(a)) / (111.32 * k), Math.max(-85, Math.min(85, lat))]);
+    }
+    return pts;
+  };
+  const FEATHER = 260;
+  const veilData = (r) => {
+    const kmPerPx = (40075.016 * Math.cos((MADRID[1] * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
+    const feature = (rings, o) => ({ type: 'Feature', properties: { o }, geometry: { type: 'Polygon', coordinates: rings } });
+    const features = [feature(r > 0 ? [WORLD, ring(r * kmPerPx).reverse()] : [WORLD], 1)];
+    const N = 24;
+    for (let i = 0; i < N; i++) {
+      const outer = r - (FEATHER * i) / N;
+      const inner = outer - FEATHER / N;
+      if (outer <= 0) break;
+      const rings = [ring(outer * kmPerPx)];
+      if (inner > 0) rings.push(ring(inner * kmPerPx).reverse());
+      features.push(feature(rings, 1 - (i + 0.5) / N));
+    }
+    return { type: 'FeatureCollection', features };
+  };
+  const VEIL_LAYERS = ['intro-land', 'intro-sea', 'intro-border'];
+  const removeVeil = () => {
+    for (const id of VEIL_LAYERS) if (map.getLayer(id)) map.removeLayer(id);
+    if (map.getSource('intro-veil')) map.removeSource('intro-veil');
+    veil?.remove();
+    veil = null;
+  };
+  const makeVeil = () => {
+    removeVeil();
+    map.addSource('intro-veil', { type: 'geojson', data: veilData(0) });
+    map.addLayer({ id: 'intro-land', type: 'fill', source: 'intro-veil', paint: { 'fill-color': DARK.land, 'fill-opacity': ['get', 'o'], 'fill-antialias': false } });
+    map.addLayer({ id: 'intro-sea', type: 'fill', source: 'openmaptiles', 'source-layer': 'water', paint: { 'fill-color': DARK.sea, 'fill-antialias': false } });
+    map.addLayer({
+      id: 'intro-border',
+      type: 'line',
+      source: 'openmaptiles',
+      'source-layer': 'boundary',
+      filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+      paint: { 'line-color': DARK.border, 'line-width': 0.8 },
+    });
+    // 빛: 마드리드 자리에서 금빛이 번졌다가 사라진다.
+    veil = document.createElement('div');
+    veil.className = 'intro-glow';
+    document.getElementById('map').after(veil);
+  };
+  const glowFrom = (ms) => {
+    const start = performance.now();
+    const source = map.getSource('intro-veil');
+    const step = (now) => {
+      if (!veil) return;
+      const p = Math.min(1, (now - start) / ms);
+      // 확대가 시작되고 잠시 어두운 채로 다가간 뒤, 가운데부터 밝아진다.
+      const q = Math.min(1, Math.max(0, (p - 0.2) / 0.7));
+      const far = Math.hypot(innerWidth, innerHeight) + FEATHER;
+      const r = smooth(q) * far;
+      source.setData(veilData(r));
+      const fade = 1 - Math.min(1, q * 1.3);
+      map.setPaintProperty('intro-sea', 'fill-opacity', fade);
+      map.setPaintProperty('intro-border', 'line-opacity', fade);
+      const pt = map.project(MADRID);
+      veil.style.setProperty('--x', pt.x + 'px');
+      veil.style.setProperty('--y', pt.y + 'px');
+      veil.style.setProperty('--r', r + 'px');
+      veil.style.opacity = String(Math.sin(Math.PI * Math.min(1, q * 1.4)) * 0.7);
+      if (p < 1) requestAnimationFrame(step);
+      else removeVeil();
+    };
+    requestAnimationFrame(step);
+  };
   const zoomIntoMadrid = () => {
     const ms = introMs;
     introMs = 0;
@@ -168,6 +248,7 @@
     const end = { center: map.getCenter(), zoom: map.getZoom() };
     map.jumpTo({ center: MADRID, zoom: INTRO_ZOOM });
     map.flyTo({ ...end, duration: ms, curve: 1.3, easing: smooth, essential: true });
+    glowFrom(ms);
     return ms;
   };
 
@@ -572,6 +653,7 @@
     introMs = map && !reduceMotion ? intro : 0;
     if (introMs) {
       map.jumpTo({ center: MADRID, zoom: INTRO_ZOOM });
+      makeVeil();
       document.body.classList.add('intro');
       setTimeout(() => document.body.classList.remove('intro'), introMs + 400);
     }
