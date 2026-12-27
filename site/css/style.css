@@ -602,5 +602,5 @@ body.day .num-pin:focus-visible { outline-color: rgba(162, 72, 42, 0.55); }
 
 /* 가족용 오프닝 블랙 밤 지도: 제목 뒤 그림자도 검정 (점·비행기는 기본 금색 그대로) */
 html.family body:not(.day) .title::before { background: linear-gradient(to bottom, rgba(11, 11, 13, 0.85), rgba(11, 11, 13, 0)); }
-.reveal-veil { position: absolute; top: 0; left: 0; pointer-events: none; }
+.reveal-veil { position: absolute; inset: 0; background: #0b0b0d; pointer-events: none; }
 
