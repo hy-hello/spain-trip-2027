@@ -13,22 +13,23 @@
 
 * { box-sizing: border-box; }
 
-html, body {
+html,
+body {
   margin: 0;
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  font-family:
+    'Pretendard',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Apple SD Gothic Neo',
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
 
-#map {
-  position: fixed;
-  inset: 0;
-  height: 100vh;
-  height: 100dvh; /* 카카오톡·사파리 주소창 높이 변화 대응 */
-}
+#map { position: fixed; inset: 0; height: 100vh; height: 100dvh; /* 카카오톡·사파리 주소창 높이 변화 대응 */ }
 
 /* 지도 위 제목: 위쪽을 살짝 어둡게 해서 글씨가 잘 보이게 */
 .title {
@@ -40,13 +41,16 @@ html, body {
   pointer-events: none;
   opacity: 0;
   transform: translateY(-8px);
-  transition: opacity 0.9s ease, transform 0.9s ease;
+  transition:
+    opacity 0.9s ease,
+    transform 0.9s ease;
 }
 .title.show { opacity: 1; transform: none; }
-.title h1, .title .dates { transition: color 1.2s ease; }
+.title h1,
+.title .dates { transition: color 1.2s ease; }
 /* 제목 뒤 그러데이션: 밤(어두움)과 낮(밝음)을 겹쳐 두고 바꿔 끼움 */
 .title::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -56,27 +60,22 @@ html, body {
 body.day .title::before { opacity: 0; }
 /* 낮 테마용 밝은 그러데이션 (열쇠 화면) — 평소엔 숨김 */
 .title::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(to bottom, rgba(242, 243, 240, 0.95), rgba(242, 243, 240, 0));
+  background: linear-gradient(
+    to bottom,
+    rgba(244, 236, 221, 0.97),
+    rgba(244, 236, 221, 0.82) 58%,
+    rgba(244, 236, 221, 0)
+  );
   opacity: 0;
   transition: opacity 1.2s ease;
 }
 
-.title h1 {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.title .dates {
-  margin: 6px 0 0;
-  font-size: 14px;
-  color: var(--gold);
-  letter-spacing: 0.02em;
-}
+.title h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.title .dates { margin: 6px 0 0; font-size: 14px; color: var(--gold); letter-spacing: 0.02em; }
 
 /* 건너뛰기 / 다시 보기: 엄지 닿는 오른쪽 아래, 높이 44px */
 .pill {
@@ -128,17 +127,15 @@ body.day .title::before { opacity: 0; }
 }
 
 /* 비행기: 배경 없이 모양만 */
-.plane {
-  width: 30px;
-  height: 30px;
-  pointer-events: none;
-}
+.plane { width: 30px; height: 30px; pointer-events: none; }
 .plane-shape {
   width: 100%;
   height: 100%;
   color: var(--gold);
   filter: drop-shadow(0 0 6px rgba(232, 194, 122, 0.55));
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
 }
 .plane-shape svg { display: block; width: 100%; height: 100%; }
 .plane.gone .plane-shape { opacity: 0; transform: scale(0.6); }
@@ -171,7 +168,7 @@ body.day .title::before { opacity: 0; }
   box-shadow: 0 0 0 3px rgba(11, 11, 12, 0.8);
 }
 .pin::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: -10px;
   border-radius: 50%;
@@ -195,412 +192,48 @@ body.day .title::before { opacity: 0; }
 }
 
 /* 지도 출처 표시를 어두운 테마에 맞춤 */
-.maplibregl-ctrl-attrib {
-  background: rgba(11, 11, 12, 0.6) !important;
-  color: var(--muted);
-}
+.maplibregl-ctrl-attrib { background: rgba(11, 11, 12, 0.6) !important; color: var(--muted); }
 .maplibregl-ctrl-attrib a { color: var(--muted) !important; }
 .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
-/* ===== 날짜별 일정 화면 (03-specs/02-day-view.md) ===== */
-
-/* 제목 옆 작은 비행기 버튼: 오프닝 다시 보기 */
-.replay-mini {
-  position: fixed;
-  top: calc(var(--safe-top) + 26px);
-  right: 16px;
-  width: 44px;
-  height: 44px;
-  padding: 11px;
-  border: 1px solid rgba(232, 194, 122, 0.35);
-  border-radius: 50%;
-  background: var(--card);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  color: var(--gold);
-  cursor: pointer;
-}
-.replay-mini svg { display: block; width: 100%; height: 100%; transform: rotate(45deg); }
-.replay-mini[hidden] { display: none; }
-.trip-on .title { padding-right: 76px; }
-
-/* 맨 아래 날짜 버튼 */
-.daybar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 3;
-  display: flex;
-  gap: 6px;
-  padding: 10px 12px calc(var(--safe-bottom) + 10px);
-  overflow-x: auto;
-  scrollbar-width: none;
-  background: rgba(11, 11, 12, 0.96);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  animation: rise 0.5s ease both;
-}
-.daybar::-webkit-scrollbar { display: none; }
-.daybar[hidden] { display: none; }
-
-.day-chip {
-  flex: 1 0 52px;
-  min-height: 52px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.day-chip b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.day-chip span { font-size: 12px; color: var(--muted); }
-.day-chip.on { background: var(--gold); border-color: var(--gold); color: #141414; }
-.day-chip.on span { color: rgba(20, 20, 20, 0.7); }
-
-/* 아래에서 올라오는 일정판 (날짜 버튼 바로 위) */
-.sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--safe-bottom) + 72px);
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  height: 40vh;
-  border-radius: 22px 22px 0 0;
-  background: rgba(16, 16, 18, 0.9);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-bottom: 0;
-  transition: height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
-  animation: rise 0.5s ease both;
-}
-.sheet.dragging { transition: none; }
-.sheet[hidden] { display: none; }
-
-.sheet-head {
-  flex: none;
-  padding: 10px 20px 12px;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.handle {
-  display: block;
-  width: 40px;
-  height: 4px;
-  margin: 0 auto 10px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.22);
-}
-.day-n { margin: 0; font-size: 13px; color: var(--gold); font-variant-numeric: tabular-nums; }
-.day-theme { margin: 2px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
-
-/* 하루 타임라인 */
-.timeline {
-  flex: 1;
-  margin: 0;
-  padding: 4px 16px 20px 12px;
-  list-style: none;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-.item {
-  position: relative;
-  display: grid;
-  grid-template-columns: 52px 28px 1fr;
-  column-gap: 10px;
-  align-items: start;
-  padding: 10px 8px;
-  border-radius: 12px;
-}
-/* 점들을 잇는 세로선 */
-.item::before {
-  content: "";
-  position: absolute;
-  left: calc(8px + 52px + 10px + 13.5px);
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: rgba(255, 255, 255, 0.1);
-}
-.item:first-child::before { top: 22px; }
-.item:last-child::before { bottom: calc(100% - 22px); }
-
-.time { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; line-height: 1.25; }
-.time b { font-size: 14px; font-weight: 600; }
-.time small { font-size: 12px; color: var(--muted); }
-
-.mark { position: relative; z-index: 1; justify-self: center; }
-.mark.num {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--gold);
-  color: #141414;
-  font-size: 12px;
-  font-weight: 700;
-}
-.mark.dot {
-  width: 9px;
-  height: 9px;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: #4a4a4e;
-  box-shadow: 0 0 0 4px rgba(16, 16, 18, 0.9);
-}
-
-.body { min-width: 0; }
-.text { margin: 0; font-size: 15px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
-.memo { margin: 3px 0 0; font-size: 12.5px; color: var(--gold); }
-
-.item.has-place { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.item.has-place:active, .item.active { background: rgba(232, 194, 122, 0.08); }
-
-/* 지도 위 번호 핀 (바깥 상자는 지도가 움직이고, 안쪽 버튼만 나타나는 효과) */
-.num-pin-wrap { width: 28px; height: 28px; }
-.num-pin.enter { animation: pin-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
-.num-pin.leaving { opacity: 0; transform: scale(0.6); transition: opacity 0.15s ease, transform 0.15s ease; }
-@keyframes pin-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.4); }
-  to { opacity: 1; transform: none; }
-}
-.num-pin {
-  position: relative;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 2px solid #0b0b0c;
-  border-radius: 50%;
-  background: var(--gold);
-  color: #141414;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-.num-pin.active { transform: scale(1.25); box-shadow: 0 0 0 4px rgba(232, 194, 122, 0.35), 0 2px 10px rgba(0, 0, 0, 0.6); }
-
+/* 정보 창과 일정판의 공통 등장 효과 */
 @keyframes rise {
   from { transform: translateY(24px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 
-/* 일정 화면에서는 지도 출처 (i) 버튼을 오른쪽 위(비행기 버튼 아래)로 옮김 */
-.trip-on .maplibregl-ctrl-bottom-left {
-  top: calc(var(--safe-top) + 78px);
-  bottom: auto;
-  left: auto;
-  right: 6px;
-}
-
-/* ===== 낮(밝은) 테마 — 열쇠 화면 전용 (04-design/design.md) ===== */
-body.day { --text: #1b1b1d; --muted: #6e6e73; --card: rgba(255, 255, 255, 0.82); background: #f2f3f0; }
-body.day .title::after { opacity: 1; }
-body.day .title h1 { color: #1b1b1d; }
-body.day .title .dates { color: #b5832a; }
-
-body.day .pill,
-body.day .replay-mini { border-color: rgba(0, 0, 0, 0.1); color: #1b1b1d; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); }
-body.day .replay-mini { color: #b5832a; border-color: rgba(181, 131, 42, 0.4); }
-body.day .dot-label { color: #6e6e73; }
-
-body.day .daybar { background: rgba(250, 250, 248, 0.96); border-top-color: rgba(0, 0, 0, 0.07); }
-body.day .day-chip { background: rgba(0, 0, 0, 0.035); border-color: rgba(0, 0, 0, 0.07); color: #1b1b1d; }
-body.day .day-chip span { color: #6e6e73; }
-body.day .day-chip.on { background: var(--gold); border-color: var(--gold); color: #141414; }
-body.day .day-chip.on span { color: rgba(20, 20, 20, 0.7); }
-
-body.day .sheet { background: rgba(255, 255, 255, 0.92); border-color: rgba(0, 0, 0, 0.07); box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.08); }
-body.day .handle { background: rgba(0, 0, 0, 0.18); }
-body.day .day-n { color: #b5832a; }
-body.day .item::before { background: rgba(0, 0, 0, 0.1); }
-body.day .mark.dot { background: #c7c7cc; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.95); }
-body.day .memo { color: #b5832a; }
-body.day .item.has-place:active, body.day .item.active { background: rgba(232, 194, 122, 0.16); }
-body.day .num-pin { border-color: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
-
-body.day .maplibregl-ctrl-attrib { background: rgba(255, 255, 255, 0.7) !important; }
-body.day .maplibregl-ctrl-attrib-button { filter: none; }
-
-/* ===== 가족용 화면: 다이나믹 아일랜드·홈 막대·가로 화면 대응 (04-design/design.md) ===== */
+/* 가족용 오프닝과 밤 → 낮 전환 */
 .family .title {
   padding-left: calc(var(--safe-left) + 24px);
   padding-right: calc(var(--safe-right) + 24px);
 }
-.family.trip-on .title, .family .trip-on .title { padding-right: calc(var(--safe-right) + 76px); }
 .family .title h1 { font-size: 25px; line-height: 1.22; white-space: pre; }
-/* 일정 화면: 제목은 폭 전체, 버튼은 날짜 줄 오른쪽으로 (#title로 정보 버튼 규칙보다 우선) */
-.family .trip-on #title { padding-right: calc(var(--safe-right) + 24px); }
-.family .trip-on .replay-mini,
-.family .trip-on .info-btn { top: var(--title-btn-top, calc(var(--safe-top) + 26px)); }
-.family .trip-on .maplibregl-ctrl-bottom-left { top: calc(var(--title-btn-top, calc(var(--safe-top) + 26px)) + 54px); }
 .family .pill { right: calc(var(--safe-right) + 16px); }
-.family .replay-mini { right: calc(var(--safe-right) + 16px); }
-.family .daybar {
-  padding-left: calc(var(--safe-left) + 12px);
-  padding-right: calc(var(--safe-right) + 12px);
-}
-.family .sheet-head { padding-left: calc(var(--safe-left) + 20px); padding-right: calc(var(--safe-right) + 20px); }
-.family .timeline { padding-left: calc(var(--safe-left) + 12px); padding-right: calc(var(--safe-right) + 16px); }
 .family .maplibregl-ctrl-bottom-left { left: var(--safe-left); bottom: var(--safe-bottom); }
-.family .trip-on .maplibregl-ctrl-bottom-left { bottom: auto; left: auto; right: calc(var(--safe-right) + 6px); }
-
-/* 휴대폰 '동작 줄이기' 설정 */
-@media (prefers-reduced-motion: reduce) {
-  .title, .plane-shape { transition: none; }
-  .pin::after, .notice, .daybar, .sheet, .num-pin.enter { animation: none; }
-  .sheet { transition: none; }
+.family body:not(.day) .title::before {
+  background: linear-gradient(to bottom, rgba(11, 11, 13, 0.85), transparent);
 }
-
-/* 가족용 일정 화면: 상단 "정보"·비행기 버튼을 금색으로 채워 눈에 잘 띄게 (04-design/design.md) */
-body.day .info-btn,
-body.day .replay-mini {
-  border: 0;
-  background: var(--gold);
-  color: #141414;
-  box-shadow: 0 6px 18px rgba(181, 131, 42, 0.38), 0 1px 3px rgba(0, 0, 0, 0.12);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-body.day .info-btn { display: inline-flex; align-items: center; gap: 6px; padding: 0 16px 0 13px; font-weight: 700; }
-body.day .info-btn[hidden] { display: none; }
-body.day .info-btn svg { width: 18px; height: 18px; flex: none; }
-body.day .replay-mini { padding: 10px; }
-body.day .info-btn:active,
-body.day .replay-mini:active { transform: scale(0.94); box-shadow: 0 3px 10px rgba(181, 131, 42, 0.3); }
-body.day .info-btn:focus-visible,
-body.day .replay-mini:focus-visible { outline: 3px solid rgba(181, 131, 42, 0.45); outline-offset: 2px; }
-
-/* ===== 일정 화면 다듬기 (ui-ux-pro-max 점검 기준, 04-design/design.md) ===== */
-/* 1) 금색 글씨는 진하게: 밝은 바탕에서 대비 4.5:1 이상 (채움 색 --gold는 그대로) */
-body.day { --gold-text: #87600f; }
-body.day .title .dates,
-body.day .day-n,
-body.day .memo { color: var(--gold-text); }
-body.day .title .dates { font-weight: 600; }
-body.day .day-n { font-weight: 600; letter-spacing: 0.01em; }
-
-/* 2) 읽기 쉬운 글씨 크기·간격 (본문 16px, 메모 13.5px) */
-body.day .text { font-size: 16px; line-height: 1.45; }
-body.day .memo { font-size: 13.5px; line-height: 1.45; margin-top: 4px; }
-body.day .time b { font-size: 15px; }
-body.day .time small { font-size: 12.5px; color: #636366; }
-body.day .day-theme { font-size: 20px; letter-spacing: -0.02em; }
-body.day .day-chip span { color: #636366; }
-
-/* 3) 지도 번호 핀: 보이는 크기는 28px, 누르는 범위는 44px */
-.num-pin::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
-body.day .num-pin { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.22); }
-
-/* 4) 눌렀을 때 바로 느껴지게 (0.1초) */
-body.day .day-chip { transition: transform 0.1s ease, background-color 0.2s ease; }
-body.day .day-chip:active { transform: scale(0.95); }
-body.day .item.has-place { transition: background-color 0.15s ease; }
-
-/* 5) 키보드로 움직일 때 보이는 테두리 */
-body.day .day-chip:focus-visible,
-body.day .item:focus-visible,
-body.day .num-pin:focus-visible,
-body.day .sheet-head:focus-visible { outline: 3px solid rgba(135, 96, 15, 0.55); outline-offset: 2px; }
-
-/* 6) 일정판: 바탕과 확실히 구분되게 */
-body.day .sheet { box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.05), 0 -10px 30px rgba(0, 0, 0, 0.08); }
-
-
-
-/* ===== 따뜻한 테마 (가족용 화면만) — 04-design/design.md '따뜻한 테마' =====
-   크림·모래 바탕 + 테라코타·금색 강조 (스페인 국기의 빨강·노랑), ui-ux-pro-max 'Nature Distilled' 참고 */
-body.day {
-  --ink: #2b211a; --ink-soft: #6b5d51; --cream: #fbf6ee; --sand: #efe3cf; --line: #eadbc2;
-  --clay: #c8643f; --clay-deep: #a2482a; --gold: #e8c27a; --gold-text: #87600f;
-  --text: var(--ink); --muted: var(--ink-soft); --card: rgba(251, 246, 238, 0.9);
-  background: #f4ecdd;
-}
-body.day .title::after { background: linear-gradient(to bottom, rgba(244, 236, 221, 0.97) 0%, rgba(244, 236, 221, 0.82) 58%, rgba(244, 236, 221, 0)); }
-body.day .title h1 { color: var(--ink); }
-body.day .title .dates { color: var(--clay-deep); }
-
-/* 상단 버튼: 금빛 그라데이션 + 윗면 반짝임 */
-body.day .info-btn,
-body.day .replay-mini {
-  background: linear-gradient(150deg, #f6da9e 0%, #e3b25e 100%);
-  color: var(--ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 6px 18px rgba(170, 110, 40, 0.32), 0 1px 3px rgba(80, 50, 20, 0.15);
-}
-
-/* 일정판: 크림 종이 느낌 */
-body.day .sheet {
-  background: linear-gradient(180deg, #fffbf5 0%, #faf2e5 100%);
-  border-color: rgba(162, 72, 42, 0.1);
-  box-shadow: 0 -1px 0 rgba(162, 72, 42, 0.06), 0 -12px 32px rgba(110, 70, 30, 0.12);
-}
-body.day .handle { background: rgba(162, 72, 42, 0.28); }
-body.day .day-n {
-  display: inline-block; padding: 3px 10px; border-radius: 999px;
-  background: rgba(200, 100, 63, 0.12); color: var(--clay-deep); font-size: 13px;
-}
-body.day .day-theme { margin-top: 8px; color: var(--ink); }
-
-/* 타임라인 */
-body.day .item::before { background: rgba(162, 120, 80, 0.22); }
-body.day .time b { color: var(--ink); }
-body.day .time small { color: var(--ink-soft); }
-body.day .text { color: var(--ink); }
-body.day .mark.num {
-  background: linear-gradient(150deg, #f6da9e, #e2b05a); color: var(--ink);
-  box-shadow: 0 0 0 4px #fdf8f0, 0 2px 6px rgba(160, 100, 40, 0.28);
-}
-body.day .mark.dot { background: #d9c6a8; box-shadow: 0 0 0 4px #fdf8f0; }
-body.day .memo {
-  display: block; margin-top: 6px; padding: 6px 10px;
-  border-left: 3px solid #e2b05a; border-radius: 0 10px 10px 0;
-  background: rgba(232, 194, 122, 0.17); color: #6b4c0d;
-}
-body.day .item.has-place:active, body.day .item.active { background: rgba(200, 100, 63, 0.08); }
-.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.6; vertical-align: 2px; white-space: nowrap; }
-.tag.free { background: #e1eacb; color: #3d4c1c; }
-.tag.paid { background: rgba(200, 100, 63, 0.15); color: #8a361c; }
-
-/* 날짜 줄 */
-body.day .daybar {
-  background: rgba(251, 246, 238, 0.94);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  border-top-color: rgba(162, 72, 42, 0.1);
-}
-body.day .day-chip { background: #fffdf8; border-color: var(--line); color: var(--ink); box-shadow: 0 1px 2px rgba(120, 80, 40, 0.06); }
-body.day .day-chip span { color: var(--ink-soft); }
-body.day .day-chip.on {
-  background: linear-gradient(150deg, #c4603b 0%, #9e4123 100%); border-color: transparent; color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px rgba(160, 70, 35, 0.35);
-}
-body.day .day-chip.on span { color: rgba(255, 255, 255, 0.9); }
-
-/* 지도 번호 핀: 금빛, 고른 핀은 테라코타 */
-body.day .num-pin { background: linear-gradient(150deg, #f6da9e, #e2b05a); color: var(--ink); border-color: #fffaf2; box-shadow: 0 3px 10px rgba(110, 70, 30, 0.3); }
-body.day .num-pin.active { background: linear-gradient(150deg, #c4603b, #9e4123); color: #fff; box-shadow: 0 0 0 4px rgba(200, 100, 63, 0.25), 0 3px 10px rgba(110, 70, 30, 0.35); }
-body.day .maplibregl-ctrl-attrib { background: rgba(251, 246, 238, 0.8) !important; }
-
-body.day .day-chip:focus-visible,
-body.day .item:focus-visible,
-body.day .num-pin:focus-visible { outline-color: rgba(162, 72, 42, 0.55); }
-
-/* 가족용 오프닝 블랙 밤 지도: 제목 뒤 그림자도 검정 (점·비행기는 기본 금색 그대로) */
-html.family body:not(.day) .title::before { background: linear-gradient(to bottom, rgba(11, 11, 13, 0.85), rgba(11, 11, 13, 0)); }
 .reveal-veil { position: absolute; inset: 0; background: #0b0b0d; pointer-events: none; }
 
+body.day {
+  --ink: #2b211a;
+  --ink-soft: #6b5d51;
+  --clay: #a2482a;
+  --text: var(--ink);
+  --muted: var(--ink-soft);
+  --card: rgba(251, 246, 238, 0.9);
+  background: #f4ecdd;
+}
+.day .title::after { opacity: 1; }
+.day .title h1 { color: var(--ink); }
+.day .title .dates { color: var(--clay); font-weight: 600; }
+.day .pill { border-color: rgba(0, 0, 0, 0.1); color: #1b1b1d; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); }
+.day .maplibregl-ctrl-attrib { background: rgba(251, 246, 238, 0.8) !important; }
+.day .maplibregl-ctrl-attrib-button { filter: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .title,
+  .plane-shape { transition: none; }
+  .pin::after,
+  .notice { animation: none; }
+}
