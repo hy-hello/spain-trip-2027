@@ -600,9 +600,5 @@ body.day .day-chip:focus-visible,
 body.day .item:focus-visible,
 body.day .num-pin:focus-visible { outline-color: rgba(162, 72, 42, 0.55); }
 
-/* 가족용 오프닝 보라 밤 지도: 하얀 비행기·점, 제목 뒤 그림자도 보라 (03-specs/01-opening-flight.md) */
-.family body:not(.day) .plane-shape, html.family body:not(.day) .plane-shape { color: #fff; filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.6)); }
-html.family body:not(.day) .dot { background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25); }
-html.family body:not(.day) .dot-label { color: rgba(255, 255, 255, 0.85); }
-html.family body:not(.day) .title::before { background: linear-gradient(to bottom, rgba(36, 9, 92, 0.85), rgba(36, 9, 92, 0)); }
-
+/* 가족용 오프닝 블랙 밤 지도: 제목 뒤 그림자도 검정 (점·비행기는 기본 금색 그대로) */
+html.family body:not(.day) .title::before { background: linear-gradient(to bottom, rgba(11, 11, 13, 0.85), rgba(11, 11, 13, 0)); }

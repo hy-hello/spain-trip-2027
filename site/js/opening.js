@@ -112,11 +112,12 @@
       paint: { 'line-color': GOLD_LINE, 'line-width': 2.2 } });
   };
 
-  // ---------- 보라 밤 지도 (열쇠 화면 전용, 03-specs/01-opening-flight.md '보라 밤 지도') ----------
-  // 따뜻한 낮 지도 위에 보라 바다 + 선명한 보라 대륙을 덮고(경계선·글씨 없음),
+  // ---------- 블랙 밤 지도 (열쇠 화면 전용, 03-specs/01-opening-flight.md '블랙 평면 지도') ----------
+  // 따뜻한 낮 지도 위에 검은 바다 + 짙은 회색 대륙 + 옅은 나라 경계선을 덮고(글씨 없음),
   // 스페인에 도착하면 덮개를 천천히 걷어 내어 낮 지도로 밝아진다.
-  const SEA = '#24095c';
-  const LAND = '#8a3ffc';
+  const SEA = '#0b0b0d';
+  const LAND = '#2c2c31';
+  const BORDER = '#6e6e76';
   const PURPLE = ['purple-sea', 'purple-land', 'purple-water'];
   let purpleStrength = 1;
   const box = (s, n) => ({ type: 'Feature', properties: {},
@@ -125,6 +126,7 @@
     if (!DAY) return;
     purpleStrength = strength;
     for (const id of PURPLE) map.setPaintProperty(id, 'fill-opacity', strength);
+    map.setPaintProperty('purple-border', 'line-opacity', 0.8 * strength);
   };
   const addPurpleLayers = () => {
     if (!DAY) return;
@@ -134,6 +136,10 @@
     map.addLayer({ id: 'purple-land', type: 'fill', source: 'purple-land', paint: { 'fill-color': LAND, 'fill-antialias': false } });
     map.addLayer({ id: 'purple-water', type: 'fill', source: 'openmaptiles', 'source-layer': 'water',
       paint: { 'fill-color': SEA, 'fill-antialias': true } });
+    map.addLayer({ id: 'purple-border', type: 'line', source: 'openmaptiles', 'source-layer': 'boundary',
+      filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+      layout: { 'line-join': 'round' },
+      paint: { 'line-color': BORDER, 'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.5, 4, 0.9], 'line-opacity': 0.8 } });
   };
   // 보라 덮개를 천천히 걷어 냄
   const fadePurple = (ms, id) => new Promise((resolve) => {
@@ -149,13 +155,11 @@
     };
     requestAnimationFrame(step);
   });
-  // 보라 밤에는 하얀 점선 항로, 밝아지면 금색으로
+  // 밤에는 금색 점선 항로, 밝아지면 금색 실선으로
   const setRouteLook = (night) => {
     if (!DAY) return;
-    map.setPaintProperty('route-line', 'line-color', night ? '#ffffff' : GOLD_LINE);
     map.setPaintProperty('route-line', 'line-dasharray', night ? [1.2, 1.8] : [1, 0]);
-    map.setPaintProperty('route-line', 'line-width', night ? 1.8 : 2.2);
-    map.setPaintProperty('route-glow', 'line-color', night ? '#ffffff' : GOLD_LINE);
+    map.setPaintProperty('route-line', 'line-width', night ? 2 : 2.2);
   };
 
   const setDayTheme = (on) => {
