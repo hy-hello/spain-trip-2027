@@ -8,14 +8,26 @@
   const unlock = async (k) => {
     const raw = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/') + '='), (c) => c.charCodeAt(0));
     const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-    const res = await fetch('data/trip.enc', { cache: 'no-cache' });
-    if (!res.ok) throw new Error('no data');
-    const buf = new Uint8Array(await res.arrayBuffer());
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    let buf;
+    try {
+      const res = await fetch('data/trip.enc', { cache: 'no-cache', signal: controller.signal, priority: 'high' });
+      if (!res.ok) throw new Error('no data');
+      buf = new Uint8Array(await res.arrayBuffer());
+    } catch {
+      document.getElementById('boarding-status').textContent = '일정을 불러오지 못했어요';
+      document.getElementById('retry').hidden = false;
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
     return JSON.parse(new TextDecoder().decode(plain));
   };
 
   // 페이지를 열자마자 풀기 시작 (오프닝이 도는 동안 준비)
+  if (key) document.getElementById('boarding').hidden = false;
   const whenReady = key ? unlock(key).catch(() => null) : Promise.resolve(null);
 
   // 열쇠로 풀리면: 가족용 제목(이름 포함)으로 바꾸고, 가족용 화면 표시(.family)를 켠다
@@ -84,7 +96,8 @@
   const foldBtn = make('button', { type: 'button', className: 'fold' }, I.close + I.up);
   const statusBar = make('div', { className: 'day-status' });
 
-  const map = () => window.Opening.map;
+  // 지도가 준비되기 전에도 홈과 날짜별 일정은 쓸 수 있다.
+  const map = () => window.Opening?.map;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- 일정판 높이 ----------
@@ -125,6 +138,7 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const fitDay = (animate) => {
+    if (!map()) return 0;
     const day = data.days[current];
     const pts = day.places.map((p) => p.lnglat);
     if (!pts.length) return 0;
@@ -219,6 +233,7 @@
     if (!spots.length) return;
     pins.forEach((p) => p.el.classList.toggle('active', p.num === num));
     timeline.querySelectorAll('.item').forEach((li) => li.classList.toggle('active', +li.dataset.num === num));
+    if (!map()) return;
     map().easeTo({ center: spots[0].lnglat, zoom: Math.max(map().getZoom(), 15), offset: offset(),
       duration: reduceMotion ? 0 : MOVE_MS, easing: smooth, essential: true });
   };
@@ -312,6 +327,7 @@
     if (!keepHome) setHome(false);
     markDay();
     renderTimeline(day);
+    if (!map()) return;
 
     // 1) 이전 핀 사라짐 → 2) 지도 이동 → 3) 새 핀 차례로 등장 → 4) 점선
     await hidePins();
@@ -384,7 +400,6 @@
     document.body.append(tools, topCover);
     sheetHead.append(dateTile, foldBtn);
     // 연두색 상태 띠('며칠 뒤 시작')는 사용자 요청으로 뺌 (2026-12-27)
-    addPlaceNames();
     requestAnimationFrame(trackTopColor);
   };
 
@@ -413,7 +428,12 @@
   const MAP_CREAM = '#f4ecdd';
   let heroRows = null; // 홈 사진의 줄별 평균 색 (홈 폭 기준 px)
   const heroImg = new Image();
-  heroImg.src = 'assets/images/madrid-metropolis.jpg';
+  heroImg.fetchPriority = 'low';
+  heroImg.decoding = 'async';
+  // 첫 지도가 뜬 뒤 비행하는 동안, 또는 먼저 건너뛴 경우에만 사진을 받는다.
+  const preloadHero = () => {
+    if (!heroImg.src) heroImg.src = 'assets/images/madrid-metropolis.jpg';
+  };
   const sampleHero = (img, width) => {
     const h = Math.round(img.naturalHeight * width / img.naturalWidth);
     const c = document.createElement('canvas');
@@ -470,9 +490,23 @@
     markDay();
   };
 
+  const prepareMap = () => {
+    addPlaceNames();
+    map().setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+    showFlightRoute(false);
+  };
+  const attachMap = () => {
+    prepareMap();
+    // 지도보다 먼저 연 날짜와 스크롤 위치를 유지한다.
+    const token = ++drawToken;
+    fitDay(false);
+    showPins(data.days[current], token);
+  };
+
   // ---------- 밖에서 부르는 것 ----------
   const show = (d) => {
     data = d;
+    preloadHero();
     mountApp();
     if (!home) {
       home = window.TripHome.build(d, { daysUntil, openDay: (i) => selectDay(i) });
@@ -488,8 +522,7 @@
     level = 'mid';
     sheet.dataset.level = level;
     foldBtn.setAttribute('aria-label', '일정 접고 지도 크게 보기');
-    map().setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-    showFlightRoute(false);
+    if (map()) prepareMap();
     requestAnimationFrame(() => {
       setHeight(heights().mid, false);
       const today = todayIndex(); // 여행 중이면 오늘 일정, 아니면 여행 홈부터
@@ -528,5 +561,5 @@
     if (window.Opening?.map) { clearPins(); showFlightRoute(true); }
   };
 
-  window.Trip = { hasKey: !!key, whenReady, show, hide, enterHome };
+  window.Trip = { hasKey: !!key, whenReady, show, hide, enterHome, attachMap, preloadHero };
 })();
