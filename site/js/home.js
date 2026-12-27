@@ -30,7 +30,7 @@
     const left = daysUntil(first.date);
     const when = left > 0 ? `${left}일 뒤 출발` : daysUntil(last.date) >= 0 ? '여행 중' : '다녀온 여행';
     const title = data.title.replace(/\s*[\u{1F1E6}-\u{1F1FF}]{2}/gu, '');
-    const quick = [['transport', '항공', I.plane], ['stay', '숙소', I.bed], ['packing', '준비물', I.list], ['bookings', '예매', I.ticket], ['useful', '정보', I.info]]
+    const quick = [['transport', '교통', I.plane], ['stay', '숙소', I.bed], ['packing', '준비물', I.list], ['bookings', '예매', I.ticket], ['useful', '정보', I.info]]
       .filter(([id]) => data.info?.some((t) => t.id === id));
 
     const el = document.createElement('section');
