@@ -141,20 +141,56 @@
       layout: { 'line-join': 'round' },
       paint: { 'line-color': BORDER, 'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.5, 4, 0.9], 'line-opacity': 0.8 } });
   };
-  // 보라 덮개를 천천히 걷어 냄
-  const fadePurple = (ms, id) => new Promise((resolve) => {
+  // 마드리드에서부터 낮이 둥글게 퍼져 나감:
+  // 검은 지도 화면을 한 장 찍어 위에 덮고, 그 아래는 낮 지도로 바꾼 뒤,
+  // 찍은 화면에 마드리드 중심의 둥근 구멍을 점점 키운다.
+  const REVEAL_MS = 1600;
+  const FEATHER = 90; // 구멍 가장자리 번짐 (px)
+  let veil = null;
+  const removeVeil = () => { veil?.remove(); veil = null; };
+  const snapshot = () => new Promise((resolve) => {
+    map.once('render', () => {
+      const src = map.getCanvas();
+      const c = document.createElement('canvas');
+      c.width = src.width; c.height = src.height;
+      c.getContext('2d').drawImage(src, 0, 0);
+      resolve(c);
+    });
+    map.triggerRepaint();
+  });
+  const revealFromMadrid = (id) => new Promise(async (resolve) => {
     if (!DAY) return resolve();
-    const from = purpleStrength;
+    removeVeil();
+    const c = await snapshot();
+    if (id !== runId) return resolve();
+    const box = map.getCanvas().getBoundingClientRect();
+    c.className = 'reveal-veil';
+    c.style.width = box.width + 'px';
+    c.style.height = box.height + 'px';
+    map.getCanvas().after(c); // 캔버스 바로 위, 마드리드 점 아래
+    veil = c;
+    setPurple(0);
+    setRouteLook(false);
+    const p = map.project(MAD);
+    const far = Math.max(...[[0, 0], [box.width, 0], [0, box.height], [box.width, box.height]]
+      .map(([x, y]) => Math.hypot(x - p.x, y - p.y))) + FEATHER;
     let start = 0;
+    let themed = false;
     const step = (now) => {
-      if (id !== runId) return resolve();
+      if (id !== runId || veil !== c) return resolve();
       if (!start) start = now;
-      const t = Math.min((now - start) / ms, 1);
-      setPurple(from * (1 - ease(t)));
-      if (t < 1) requestAnimationFrame(step); else resolve();
+      const t = Math.min((now - start) / REVEAL_MS, 1);
+      const r = ease(t) * far;
+      const m = `radial-gradient(circle at ${p.x}px ${p.y}px, transparent ${Math.max(0, r - FEATHER)}px, #000 ${r}px)`;
+      c.style.webkitMaskImage = m;
+      c.style.maskImage = m;
+      // 밝음이 제목 쪽에 닿을 즈음 제목도 낮 테마로
+      if (!themed && t > 0.55) { themed = true; setDayTheme(true); }
+      if (t < 1) requestAnimationFrame(step); else { removeVeil(); resolve(); }
     };
     requestAnimationFrame(step);
   });
+
   // 밤에는 금색 점선 항로, 밝아지면 금색 실선으로
   const setRouteLook = (night) => {
     if (!DAY) return;
@@ -209,7 +245,7 @@
     madDot.remove();
     showPlaceLabels(true);
     map.jumpTo({ center: MADRID, zoom: MADRID_ZOOM, padding: finalPadding() });
-    if (DAY) { setPurple(0); setRouteLook(false); setDayTheme(true); }
+    if (DAY) { removeVeil(); setPurple(0); setRouteLook(false); setDayTheme(true); }
     titleEl.classList.add('show');
     skipBtn.hidden = true;
     map.dragPan.enable();
@@ -248,7 +284,7 @@
     icnDot.addTo(map);
     madDot.addTo(map);
     showPlaceLabels(false);
-    if (DAY) { setDayTheme(false); setPurple(1); setRouteLook(true); }
+    if (DAY) { removeVeil(); setDayTheme(false); setPurple(1); setRouteLook(true); }
     titleEl.classList.remove('show');
     replayBtn.hidden = true;
     skipBtn.hidden = false;
@@ -270,10 +306,10 @@
     if (!alive()) return;
     icnDot.remove();
     showPlaceLabels(true);
-    // 스페인에 도착하면서 보라 밤 → 따뜻한 낮으로 밝아짐
-    if (DAY) { setDayTheme(true); setRouteLook(false); }
+    // 마드리드에 도착하면 그곳에서부터 낮이 둥글게 퍼진 뒤 스페인으로 확대
+    await revealFromMadrid(id);
+    if (!alive()) return;
     map.fitBounds(SPAIN, { padding: worldPadding(), duration: TO_SPAIN_MS, essential: true });
-    fadePurple(TO_SPAIN_MS + 300, id);
     await moveDone();
     if (!alive()) return;
     madDot.remove();
