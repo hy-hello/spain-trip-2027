@@ -1,0 +1,132 @@
+/* 앱 스타일 일정 화면 (가족용 화면 전용) — 03-specs/02-day-view.md, 04-design/design.md
+   일정이 열린 상태(.trip-on)와 여행 홈(.home)에만 적용된다. 공개 화면에는 영향이 없다. */
+.trip-on {
+  --face: #fffdf8; --clay-solid: #b04f2c; --clay-edge: #853517; --hair: #ecdfc9; --groove: #efe3cf;
+  --float: 0 0 0 1px rgba(70, 40, 20, .06), 0 2px 4px rgba(70, 40, 20, .08), 0 10px 24px rgba(70, 40, 20, .16);
+  --bar-h: calc(var(--safe-bottom) + 74px);
+}
+.trip-on button { -webkit-tap-highlight-color: transparent; }
+.family .trip-on #title { opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+
+/* 지도 위 세로 버튼 묶음 */
+#map-tools { position: fixed; z-index: 1; top: calc(var(--safe-top) + 12px); right: calc(var(--safe-right) + 12px); display: flex; flex-direction: column; padding: 4px; border-radius: 26px; background: rgba(255, 253, 248, .94); box-shadow: var(--float); }
+#map-tools[hidden], #map-tools [hidden] { display: none; }
+.family .trip-on #map-tools button { position: static; width: 44px; height: 46px; padding: 12px 11px; border: 0; border-radius: 22px; background: none; box-shadow: none; color: var(--ink); cursor: pointer; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.family .trip-on #map-tools button:active { background: var(--groove); transform: none; }
+#map-tools svg { display: block; width: 22px; height: 22px; }
+.family .trip-on .maplibregl-ctrl-bottom-left { top: calc(var(--safe-top) + 8px); left: calc(var(--safe-left) + 4px); right: auto; }
+
+/* 일정판 */
+.family .trip-on .sheet { left: 0; right: 0; bottom: var(--bar-h); border: 0; border-radius: 30px 30px 0 0; background: var(--face); box-shadow: var(--float); overflow: hidden; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.family .trip-on .sheet-head { position: relative; min-height: 78px; padding: 20px 68px 12px 78px; }
+.trip-on .handle { position: absolute; top: 7px; left: 50%; margin: 0 0 0 -19px; width: 38px; background: #dccab0; }
+.trip-on .date-tile { position: absolute; left: 20px; top: 21px; width: 46px; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 13px; background: var(--clay-solid); color: #fff; line-height: 1; }
+.date-tile small { font-size: 11px; font-weight: 600; }
+.date-tile b { margin-top: 3px; font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
+.trip-on.day .day-n { display: block; padding: 0; background: none; color: var(--ink-soft); font-size: 13px; font-weight: 500; }
+.trip-on.day .day-theme { margin-top: 2px; font-size: 19px; font-weight: 700; line-height: 1.28; letter-spacing: -.03em; word-break: keep-all; text-wrap: balance; }
+.trip-on .fold { position: absolute; top: 21px; right: 14px; width: 44px; height: 44px; padding: 12px; border: 0; border-radius: 50%; background: var(--groove); color: var(--ink); cursor: pointer; }
+.fold svg { display: block; width: 20px; height: 20px; }
+.fold .i-up, .sheet[data-level="low"] .fold .i-close { display: none; }
+.sheet[data-level="low"] .fold .i-up { display: block; }
+.trip-on .day-status { flex: none; padding: 11px 20px 12px; background: #edf1dc; border-block: 1px solid #dfe6c6; color: #3d4c1c; }
+.day-status p { margin: 0; font-size: 16px; font-weight: 600; }
+.day-status b { font-weight: 800; color: #526b17; }
+.day-status small { display: block; margin-top: 1px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 일정 한 줄: 이름, 큰 시간, 금색 번호표 */
+.family .trip-on .timeline { padding: 0 20px 84px; }
+.trip-on.day .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 15px 0 0; border-radius: 0; background: none; }
+.trip-on .item::before { display: none; }
+.trip-on .item-name { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: inherit; }
+.trip-on.day .item-name .text { font-size: 16px; font-weight: 600; line-height: 1.35; }
+.trip-on .next { flex: none; width: 13px; height: 13px; color: #a08c76; }
+.trip-on .kind { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #f8e6c0; color: #8a3b1d; }
+.kind svg { width: 15px; height: 15px; }
+.kind .plain { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.trip-on.day .time { display: flex; flex-direction: row; align-items: baseline; gap: 7px; margin: 5px 0 0; }
+.trip-on.day .time b { font-size: 27px; font-weight: 700; line-height: 1.15; letter-spacing: -.035em; color: var(--ink); }
+.trip-on.day .has-place .time b { color: #a2482a; }
+.trip-on.day .time small { font-size: 15px; color: var(--ink-soft); }
+.trip-on .side { grid-column: 2; grid-row: 2 / span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; padding-top: 6px; }
+.trip-on .gate { display: inline-flex; align-items: center; gap: 3px; min-width: 48px; height: 30px; padding: 0 10px 0 7px; border-radius: 9px; background: #f0c25f; color: var(--ink); font-size: 18px; font-weight: 800; }
+.gate svg { width: 16px; height: 16px; }
+.trip-on .side .tag { margin: 0; }
+.trip-on.day .memo { grid-column: 1; margin: 3px 0 0; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: 14px; line-height: 1.45; word-break: keep-all; }
+.trip-on .long { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; margin: 13px 0 0; font-size: 12.5px; color: #7b6b5c; }
+.trip-on .long::after { content: ""; flex: 1; height: 1px; margin-left: 4px; background: var(--hair); }
+.trip-on .long:empty::after { margin-left: 0; }
+.long svg { width: 13px; height: 13px; }
+.trip-on.day .item.active { background: none; }
+.trip-on .item.active .gate { background: var(--clay-solid); color: #fff; }
+.trip-on .day-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 18px; }
+.day-links button { display: grid; justify-items: start; gap: 2px; padding: 13px 14px; border: 1px solid var(--hair); border-radius: 18px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.day-links b { margin-top: 6px; font-size: 15.5px; }
+.day-links small { font-size: 13px; color: var(--ink-soft); }
+
+/* 떠 있는 상세정보 버튼 */
+.family .trip-on .info-btn { z-index: 2; top: auto; right: calc(var(--safe-right) + 16px); bottom: calc(var(--bar-h) + 14px); height: 46px; padding: 0 19px 0 15px; border: 0; border-radius: 999px; background: var(--clay-solid); color: #fff; font-size: 15px; box-shadow: 0 2px 0 var(--clay-edge), 0 8px 18px rgba(70, 40, 20, .26); }
+.family .trip-on .info-btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--clay-edge), 0 3px 8px rgba(70, 40, 20, .3); }
+.home-on .info-btn, .trip-on:has(.sheet[data-level="low"]) .info-btn { visibility: hidden; }
+
+/* 날짜 줄: 홈 하나 + 6일 */
+.family .trip-on .daybar { z-index: 4; height: var(--bar-h); gap: 2px; padding: 9px calc(var(--safe-right) + 10px) calc(var(--safe-bottom) + 9px) calc(var(--safe-left) + 10px); background: var(--face); border-top: 1px solid var(--hair); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.family .trip-on .day-chip, .trip-on .home-chip { flex: 1 1 0; min-width: 0; min-height: 0; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; border: 0; border-radius: 15px; background: none; box-shadow: none; color: var(--ink); font: inherit; cursor: pointer; transition: background-color .15s; }
+.trip-on .home-chip svg { width: 20px; height: 20px; }
+.trip-on .home-chip span { font-size: 12px; color: var(--ink-soft); }
+.family .trip-on .day-chip:active, .trip-on .home-chip:active { transform: none; background: var(--groove); }
+.family .trip-on .day-chip.on, .trip-on .home-chip.on { background: var(--clay-solid); color: #fff; box-shadow: 0 2px 0 var(--clay-edge); }
+.trip-on .home-chip.on span { color: #fff; }
+
+/* 지도 핀: 번호표와 같은 금색 */
+.trip-on.day .num-pin { background: #f0c25f; border-color: #fffdf8; box-shadow: 0 1px 2px rgba(70, 40, 20, .3), 0 4px 9px rgba(70, 40, 20, .28); }
+.trip-on.day .num-pin.active { background: var(--clay-solid); box-shadow: 0 1px 2px rgba(70, 40, 20, .3), 0 5px 11px rgba(70, 40, 20, .35); }
+
+/* ===== 여행 홈 ===== */
+.home { position: fixed; z-index: 3; left: 0; right: 0; top: calc(var(--safe-top) + 6px); bottom: var(--bar-h); border-radius: 34px 34px 0 0; overflow: hidden; background: #8d3b1f; color: #fff; box-shadow: var(--float); animation: rise .35s ease both; }
+.home[hidden] { display: none; }
+.home-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 20px; }
+.home-close { position: absolute; z-index: 1; top: 14px; right: 14px; width: 44px; height: 44px; padding: 12px; border: 0; border-radius: 50%; background: rgba(255, 253, 248, .92); color: #2b211a; box-shadow: 0 2px 8px rgba(40, 20, 10, .25); cursor: pointer; }
+.home-close svg { display: block; width: 20px; height: 20px; }
+.hero { display: flex; flex-direction: column; align-items: center; margin: 0 -16px; padding: min(27vh, 236px) 20px 0; text-align: center;
+  background: linear-gradient(to bottom, rgba(141, 59, 31, 0) 0, rgba(141, 59, 31, 0) 150px, rgba(141, 59, 31, .86) 285px, #8d3b1f 350px), url("../assets/images/madrid-metropolis.jpg") 50% 0 / 100% auto no-repeat; }
+.hero .flag { width: 38px; height: 38px; border: 2.5px solid #fff; border-radius: 50%; background: linear-gradient(#c60b1e 25%, #ffc400 25% 75%, #c60b1e 75%); box-shadow: 0 2px 8px rgba(40, 20, 10, .35); }
+.hero h2 { margin: 10px 0 6px; font-size: 27px; font-weight: 800; line-height: 1.24; letter-spacing: -.03em; white-space: pre-line; word-break: keep-all; text-shadow: 0 1px 10px rgba(80, 25, 8, .55); }
+.hero p { margin: 0; font-size: 15.5px; line-height: 1.5; color: #fff0e2; }
+.quick { display: flex; justify-content: center; gap: clamp(8px, 4vw, 20px); margin: 18px 0 20px; }
+.quick button { width: 68px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-size: 13.5px; cursor: pointer; }
+.quick i { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto 7px; border-radius: 50%; background: rgba(255, 240, 222, .2); transition: background-color .15s; }
+.quick button:active i { background: rgba(255, 240, 222, .4); }
+.quick svg { width: 27px; height: 27px; }
+.flight { display: grid; grid-template-columns: auto 1fr auto; align-items: center; width: 100%; margin: 0 0 10px; padding: 14px 18px 12px; border: 0; border-radius: 24px; background: #fffdf8; color: #2b211a; font: inherit; text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
+.port { display: grid; }
+.port.end { text-align: right; }
+.port small { font-size: 13.5px; }
+.port b { font-size: 25px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
+.port span { font-size: 14.5px; color: #6b5d51; }
+.route { display: grid; justify-items: center; gap: 5px; padding: 0 14px; }
+.route small { font-size: 13px; color: #6b5d51; }
+.route i { position: relative; display: block; width: 100%; max-width: 104px; height: 10px; margin: 5px 0; border-radius: 5px; background: #f8e2b4; color: #b04f2c; }
+.route svg { position: absolute; left: 50%; top: 50%; width: 25px; height: 25px; margin: -12.5px 0 0 -12.5px; transform: rotate(90deg); }
+.fdate { grid-column: 1 / -1; margin-top: 9px; padding-top: 9px; border-top: 1px solid #ecdfc9; font-size: 13.5px; color: #6b5d51; }
+.plan { padding: 4px 18px 6px; border-radius: 24px; background: #fffdf8; color: #2b211a; }
+.plan-head { display: flex; align-items: center; gap: 9px; margin: 0; padding: 12px 0; font-size: 16px; }
+.plan-head small { margin-left: auto; font-size: 14px; color: #6b5d51; }
+.plan button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 9px 0; border: 0; border-top: 1px solid #ecdfc9; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.plan-date { flex: none; width: 30px; display: grid; justify-items: center; }
+.plan-date b { font-size: 20px; line-height: 1.1; color: #a2482a; }
+.plan-date small, .plan-name small { font-size: 13px; color: #6b5d51; }
+.plan-name { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 600; line-height: 1.35; word-break: keep-all; }
+.plan-name small { display: block; margin-top: 2px; font-weight: 400; }
+.credit { margin: 14px 0 0; font-size: 12px; text-align: center; color: #f6dcc8; }
+.credit a { color: inherit; }
+
+.trip-on button:focus-visible { outline: 3px solid #d99a2b; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .home { animation: none; } }
+
+/* 넓은 화면(컴퓨터·태블릿): 휴대폰 폭으로 가운데에 모은다 */
+@media (min-width: 700px) {
+  .home, .family .trip-on .sheet, .family .trip-on .daybar { width: 520px; margin-inline: auto; }
+  .family .trip-on .daybar { left: 0; right: 0; }
+  .family .trip-on .info-btn { right: calc(50% - 244px); }
+}

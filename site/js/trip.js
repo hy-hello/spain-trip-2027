@@ -65,22 +65,41 @@
   let pins = [];
   let level = 'mid';
 
+  // ---------- 앱 스타일 화면 조각 (03-specs/02-day-view.md '앱처럼 다시 만들기') ----------
+  const I = window.TripIcons;
+  const make = (tag, props, html = '') => { const el = Object.assign(document.createElement(tag), props); el.innerHTML = html; return el; };
+  // 지도 위 세로 버튼 묶음
+  const tools = make('div', { id: 'map-tools', hidden: true });
+  const toolBtn = (label, icon, fn) => {
+    const b = make('button', { type: 'button', onclick: fn }, icon);
+    b.setAttribute('aria-label', label);
+    tools.append(b);
+    return b;
+  };
+  toolBtn('하루 일정 전체 보기', I.route, () => fitDay(true));
+  const hotelBtn = toolBtn('숙소 위치 보기', I.bed, () => {
+    const p = hotel();
+    if (p) map().easeTo({ center: p.lnglat, zoom: 15.5, offset: offset(), duration: reduceMotion ? 0 : MOVE_MS, easing: smooth, essential: true });
+  });
+  // 일정판 머리: 날짜 타일, 접기 버튼, 상태 띠
+  const dateTile = make('span', { className: 'date-tile' });
+  dateTile.setAttribute('aria-hidden', 'true');
+  const foldBtn = make('button', { type: 'button', className: 'fold' }, I.close + I.up);
+  const statusBar = make('div', { className: 'day-status' });
+  const hotel = () => data?.days.flatMap((d) => d.places).find((p) => /숙소/.test(p.name));
+
   const map = () => window.Opening.map;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- 일정판 높이 ----------
   const daybarH = () => daybar.getBoundingClientRect().height;
-  // 제목(두 줄일 수도 있음) 아래 끝 — 다이나믹 아일랜드 여백까지 포함된 실제 위치
-  const titleBottom = () => {
-    const dates = document.querySelector('#title .dates').getBoundingClientRect().bottom;
-    const btn = replayMini.hidden ? 0 : replayMini.getBoundingClientRect().bottom;
-    return Math.max(dates, btn);
-  };
+  // 화면 위쪽 안전 영역(다이나믹 아일랜드) 아래 끝
+  const topEdge = () => parseFloat(getComputedStyle(tools).top) || 12;
   const heights = () => {
     const H = window.innerHeight;
     const headH = sheetHead.getBoundingClientRect().height;
-    const mid = Math.round(H * 0.42);
-    const high = Math.round(H - daybarH() - titleBottom() - 16); // 위쪽 제목은 보이게
+    const mid = Math.round(H * 0.5);
+    const high = Math.round(H - daybarH() - topEdge());
     // 가로 화면처럼 세로가 짧으면 '크게'가 '중간'보다 작아지지 않게
     return { low: headH, mid: Math.min(mid, Math.max(headH, high)), high: Math.max(high, headH) };
   };
@@ -90,16 +109,18 @@
   };
   const snapTo = (name) => {
     level = name;
+    sheet.dataset.level = name;
+    foldBtn.setAttribute('aria-label', name === 'low' ? '일정 펼치기' : '일정 접고 지도 크게 보기');
     setHeight(heights()[name]);
     fitDay(true);
   };
 
   // ---------- 지도 ----------
   const padding = () => ({
-    top: titleBottom() + 20,
+    top: topEdge() + 24,
     bottom: heights()[level] + daybarH() + 28,
-    left: 40,
-    right: 40,
+    left: 36,
+    right: 84, // 오른쪽 세로 버튼 묶음 자리
   });
 
   // 지도 이동: 위로 튀었다 내려오는 비행(flyTo) 대신, 미끄러지듯 부드럽게(ease) 이동
@@ -124,7 +145,7 @@
   // 한 지점을 보여 줄 때: 일정판에 가리지 않는 영역의 가운데로 (지도 여백 설정은 건드리지 않음)
   const offset = () => {
     const p = padding();
-    return [0, (p.top - p.bottom) / 2];
+    return [(p.left - p.right) / 2, (p.top - p.bottom) / 2];
   };
 
   const ensureRouteLayer = () => {
@@ -208,44 +229,92 @@
 
   // ---------- 날짜 버튼 ----------
   const buildDaybar = () => {
-    daybar.innerHTML = data.days.map((d, i) =>
+    daybar.innerHTML = `<button type="button" class="home-chip" aria-label="여행 홈">${I.home}<span>홈</span></button>` + data.days.map((d, i) =>
       `<button type="button" class="day-chip" data-i="${i}" aria-label="${d.n}일차 ${esc(d.label)} ${esc(d.dow)}요일">` +
       `<b>${esc(d.label)}</b><span>${esc(d.dow)}</span></button>`).join('');
     daybar.querySelectorAll('.day-chip').forEach((b) => b.addEventListener('click', () => selectDay(+b.dataset.i)));
+    daybar.querySelector('.home-chip').addEventListener('click', () => setHome(true));
+  };
+  const markDay = () => {
+    const atHome = !!home && !home.hidden;
+    const h = daybar.querySelector('.home-chip');
+    h.classList.toggle('on', atHome);
+    h.setAttribute('aria-pressed', atHome);
+    daybar.querySelectorAll('.day-chip').forEach((b, j) => {
+      const on = !atHome && j === current;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+    });
   };
 
   // ---------- 하루 타임라인 ----------
+  const mins = (hm) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+  const span = (n) => [Math.floor(n / 60) && `${Math.floor(n / 60)}시간`, n % 60 && `${n % 60}분`].filter(Boolean).join(' ');
+  const madridNow = () => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    return { date: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute };
+  };
+  const daysUntil = (date) => Math.round((Date.parse(date) - Date.parse(madridNow().date)) / 86400000);
+  const startOf = (it) => it.time.split('~')[0].trim();
+
+  // 상태 띠: 여행 전에는 며칠 뒤, 여행 중에는 다음 일정까지 남은 시간
+  const renderStatus = () => {
+    const day = data.days[current];
+    const left = daysUntil(day.date);
+    const first = day.items[0];
+    const summary = `일정 ${day.items.length}개 · 장소 ${new Set(day.places.map((p) => p.num)).size}곳`;
+    let main = `<b>${left}일 뒤</b> · ${esc(startOf(first))}에 시작`;
+    let sub = summary;
+    if (left < 0) main = '다녀온 날이에요';
+    if (left === 0) {
+      const now = madridNow().min;
+      const next = day.items.find((it) => mins(startOf(it)) > now);
+      main = next ? `다음 일정까지 <b>${span(mins(startOf(next)) - now)}</b>` : '오늘 일정을 거의 마쳤어요';
+      sub = next ? `${esc(startOf(next))} ${esc(next.text)}` : summary;
+    }
+    const html = `<p>${main}</p><small>${sub}</small>`;
+    if (statusBar.innerHTML !== html) statusBar.innerHTML = html;
+  };
+
   const renderTimeline = (day) => {
-    dayN.textContent = `${day.n}일차 · ${day.label} (${day.dow})`;
+    const [, m, d] = day.date.split('-').map(Number);
+    dateTile.innerHTML = `<small>${m}월</small><b>${d}</b>`;
+    dayN.textContent = `${day.n}일차 · ${day.dow}요일`;
     dayTheme.textContent = day.theme;
+    renderStatus();
     timeline.innerHTML = day.items.map((it) => {
-      const [start, end] = it.time.split('~').map((t) => t.trim());
-      const mark = it.num ? `<span class="mark num">${it.num}</span>` : '<span class="mark dot"></span>';
-      // '○○ 무료 관람' / '○○ 유료 관람' → 글자는 '○○ 관람', 뒤에 색 꼬리표 (04-design/design.md)
+      const [start, end] = it.time.split('~').map((x) => x.trim());
+      // '○○ 무료 관람' / '○○ 유료 관람' → 글자는 '○○ 관람', 색 꼬리표 (04-design/design.md)
       const fee = /\s(무료|유료) 관람$/.exec(it.text);
       const text = fee ? it.text.replace(/\s(무료|유료) 관람$/, ' 관람') : it.text;
       const tag = fee ? (fee[1] === '무료' ? '<span class="tag free">무료</span>' : '<span class="tag paid">유료 · 패스</span>') : '';
+      const long = end ? mins(end) - mins(start) : 0;
+      const name = `<span class="kind">${I.kind(it.text)}</span><span class="text">${esc(text)}</span>${it.num ? I.next : ''}`;
       return `<li class="item${it.num ? ' has-place' : ''}"${it.num ? ` data-num="${it.num}"` : ''}>` +
-        `<span class="time"><b>${esc(start)}</b>${end ? `<small>~${esc(end)}</small>` : ''}</span>` +
-        `${mark}<div class="body"><p class="text">${esc(text)}${tag}</p>${it.memo ? `<p class="memo">${esc(it.memo)}</p>` : ''}</div></li>`;
-    }).join('');
+        (it.num ? `<button type="button" class="item-name">${name}</button>` : `<p class="item-name">${name}</p>`) +
+        `<p class="time"><b>${esc(start)}</b>${end ? `<small>~ ${esc(end)}</small>` : ''}</p>` +
+        (it.num || tag ? `<div class="side">${it.num ? `<span class="gate" aria-label="지도 ${it.num}번">${I.pin}${it.num}</span>` : ''}${tag}</div>` : '') +
+        `${it.memo ? `<p class="memo">${esc(it.memo)}</p>` : ''}` +
+        `<p class="long">${long > 0 ? `${I.clock}${span(long)}` : ''}</p></li>`;
+    }).join('') + (data.info?.length ? '<li class="day-links">' +
+      `<button type="button" data-tab="stay"><span class="kind">${I.bed}</span><b>숙소</b><small>주소와 지도 열기</small></button>` +
+      `<button type="button" data-tab="bookings"><span class="kind">${I.ticket}</span><b>예매</b><small>표와 예약 확인</small></button></li>` : '');
     timeline.querySelectorAll('.item.has-place').forEach((li) => li.addEventListener('click', () => focusPlace(+li.dataset.num)));
+    timeline.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => window.TripInfo?.open(b.dataset.tab)));
     timeline.scrollTop = 0;
   };
 
   // 날짜를 빠르게 연달아 눌러도 마지막에 누른 날짜만 그리도록 번호표를 붙인다
   let drawToken = 0;
 
-  const selectDay = async (i) => {
+  const selectDay = async (i, keepHome = false) => {
     if (!data || i < 0 || i >= data.days.length) return;
     const token = ++drawToken;
     current = i;
     const day = data.days[i];
-    daybar.querySelectorAll('.day-chip').forEach((b, j) => {
-      b.classList.toggle('on', j === i);
-      b.setAttribute('aria-pressed', j === i);
-    });
-    daybar.children[i]?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+    if (!keepHome) setHome(false);
+    markDay();
     renderTimeline(day);
 
     // 1) 이전 핀 사라짐 → 2) 지도 이동 → 3) 새 핀 차례로 등장 → 4) 점선
@@ -259,9 +328,7 @@
   };
 
   const todayIndex = () => {
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
-    const i = data.days.findIndex((d) => d.date === today);
-    return i > -1 ? i : 0;
+    return data.days.findIndex((d) => d.date === madridNow().date);
   };
 
   // ---------- 손잡이 끌기 / 눌러서 크기 바꾸기 ----------
@@ -312,10 +379,40 @@
   });
 
   replayMini.addEventListener('click', () => window.Opening.replay());
+  foldBtn.addEventListener('pointerdown', (e) => e.stopPropagation()); // 손잡이 끌기와 겹치지 않게
+  foldBtn.addEventListener('click', () => snapTo(level === 'low' ? 'mid' : 'low'));
+
+  // 가족용 화면에서만 조각을 끼워 넣는다 (공개 화면은 그대로)
+  const mountApp = () => {
+    if (tools.isConnected) return;
+    tools.append(replayMini);
+    document.body.append(tools);
+    sheetHead.append(dateTile, foldBtn);
+    sheetHead.after(statusBar);
+    hotelBtn.hidden = !hotel();
+    setInterval(() => { if (data && !sheet.hidden) renderStatus(); }, 30000);
+  };
+
+  // ---------- 여행 홈 ----------
+  let home = null;
+  const setHome = (on) => {
+    if (!home) return;
+    home.hidden = !on;
+    sheet.inert = on;
+    tools.inert = on;
+    document.body.classList.toggle('home-on', on);
+    markDay();
+  };
 
   // ---------- 밖에서 부르는 것 ----------
   const show = (d) => {
     data = d;
+    mountApp();
+    if (!home) {
+      home = window.TripHome.build(d, { daysUntil, openDay: (i) => selectDay(i), close: () => setHome(false) });
+      document.body.append(home);
+    }
+    tools.hidden = false;
     buildDaybar();
     daybar.hidden = false;
     sheet.hidden = false;
@@ -323,19 +420,26 @@
     document.body.classList.add('trip-on');
     fitTitle();
     level = 'mid';
+    sheet.dataset.level = level;
+    foldBtn.setAttribute('aria-label', '일정 접고 지도 크게 보기');
     map().setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     showFlightRoute(false);
     requestAnimationFrame(() => {
       setHeight(heights().mid, false);
-      selectDay(todayIndex());
+      const today = todayIndex(); // 여행 중이면 오늘 일정, 아니면 여행 홈부터
+      if (today < 0) setHome(true);
+      selectDay(Math.max(today, 0), today < 0);
     });
   };
 
   const hide = () => {
+    drawToken += 1; // 그리던 핀이 오프닝 위에 뒤늦게 나타나지 않게
     document.body.classList.remove('trip-on');
     daybar.hidden = true;
     sheet.hidden = true;
     replayMini.hidden = true;
+    tools.hidden = true;
+    if (home) { home.hidden = true; sheet.inert = false; tools.inert = false; document.body.classList.remove('home-on'); }
     if (window.Opening?.map) { clearPins(); showFlightRoute(true); }
   };
 

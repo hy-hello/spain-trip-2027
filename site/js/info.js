@@ -91,7 +91,13 @@
       saveChecks(checks);
       count();
     });
-    button.addEventListener('click', () => panel.showModal());
+    const open = (id) => {
+      const i = tabs.findIndex((t) => t.id === id);
+      if (i > -1) select(i);
+      if (!panel.open) panel.showModal();
+    };
+    window.TripInfo = { open };
+    button.addEventListener('click', () => open());
     panel.querySelector('.info-close').addEventListener('click', () => panel.close());
     panel.addEventListener('click', (e) => { if (e.target === panel) panel.close(); }); // 판 바깥
     select(0);
