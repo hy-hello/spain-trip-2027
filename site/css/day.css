@@ -84,13 +84,13 @@
 .trip-on.day .num-pin.active { background: var(--clay-solid); box-shadow: 0 1px 2px rgba(70, 40, 20, .3), 0 5px 11px rgba(70, 40, 20, .35); }
 
 /* ===== 여행 홈 ===== */
-.home { position: fixed; z-index: 3; left: 0; right: 0; top: 0; bottom: var(--bar-h); overflow: hidden; background: #8d3b1f; color: #fff; animation: home-in .3s ease both; }
+.home { position: relative; z-index: 3; min-height: 100vh; min-height: 100dvh; padding-bottom: var(--bar-h); background: #8d3b1f; color: #fff; animation: home-in .3s ease both; }
 /* 오프닝에서 들어올 때는 천천히: 밝아지는 지도 위로 떠오름 */
 .home.enter { animation: home-in 1s cubic-bezier(.22, .7, .2, 1) both; }
 .family .trip-on .daybar.enter { animation: home-in 1s cubic-bezier(.22, .7, .2, 1) both; }
 @keyframes home-in { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
 .home[hidden] { display: none; }
-.home-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 20px; }
+.home-scroll { padding: 0 16px 20px; }
 .hero { display: flex; flex-direction: column; align-items: center; margin: 0 -16px; padding: min(27vh, 236px) 20px 0; text-align: center;
   background: linear-gradient(to bottom, rgba(141, 59, 31, 0) 0, rgba(141, 59, 31, 0) 150px, rgba(141, 59, 31, .86) 285px, #8d3b1f 350px), url("../assets/images/madrid-metropolis.jpg") 50% 0 / 100% auto no-repeat; }
 .hero .flag { width: 38px; height: 38px; border: 2.5px solid #fff; border-radius: 50%; background: linear-gradient(#c60b1e 25%, #ffc400 25% 75%, #c60b1e 75%); box-shadow: 0 2px 8px rgba(40, 20, 10, .35); }
@@ -139,3 +139,7 @@
 /* 지도 출처 버튼은 정보(i) 버튼과 헷갈리지 않게 © 모양으로 */
 .trip-on .maplibregl-ctrl-attrib-button { background-image: none !important; display: grid; place-items: center; }
 .trip-on .maplibregl-ctrl-attrib-button::after { content: "©"; font-size: 15px; font-weight: 700; color: #6b5d51; }
+/* 홈에서는 페이지 전체가 스크롤되게: 아이폰 사파리 주소창이 스크롤할 때 작아진다 (일정 화면은 지도라 고정) */
+html:has(> body.home-on), body.home-on { height: auto; overflow: visible; }
+body.home-on { overflow-x: hidden; }
+

@@ -392,6 +392,7 @@
   const setHome = (on) => {
     if (!home) return;
     home.hidden = !on;
+    window.scrollTo(0, 0); // 홈은 페이지 전체가 스크롤되므로 들어오고 나갈 때 맨 위로
     sheet.inert = on;
     tools.inert = on;
     document.body.classList.toggle('home-on', on);
