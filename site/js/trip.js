@@ -381,24 +381,89 @@
   // 가족용 화면에서만 조각을 끼워 넣는다 (공개 화면은 그대로)
   const mountApp = () => {
     if (tools.isConnected) return;
-    document.body.append(tools);
+    document.body.append(tools, topCover);
     sheetHead.append(dateTile, foldBtn);
-    sheetHead.after(statusBar);
-    setInterval(() => { if (data && !sheet.hidden) renderStatus(); }, 30000);
+    // 연두색 상태 띠('며칠 뒤 시작')는 사용자 요청으로 뺌 (2026-12-27)
+    addPlaceNames();
+    requestAnimationFrame(trackTopColor);
+  };
+
+  // ---------- 확대하면 가게·건물 이름 (지도 데이터의 poi) ----------
+  const addPlaceNames = () => {
+    const m = map();
+    if (m.getLayer('place-names')) return;
+    m.addLayer({ id: 'place-names', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 15,
+      filter: ['all', ['has', 'name'], ['<=', ['coalesce', ['get', 'rank'], 99], ['step', ['zoom'], 6, 16, 14, 17, 99]]],
+      layout: {
+        'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name']],
+        'text-font': ['Noto Sans Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10.5, 18, 12.5],
+        'text-max-width': 8,
+        'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
+        'text-padding': 4,
+      },
+      paint: { 'text-color': '#7a5f49', 'text-halo-color': 'rgba(251, 246, 236, 0.95)', 'text-halo-width': 1.4 } });
+  };
+
+  // ---------- 아이폰 위쪽(상태 표시줄·주소창) 색: 화면 맨 위에 보이는 색을 따라감 ----------
+  // 맨 위에 불투명한 띠를 깔고 그 색을 계속 바꾼다. 사파리는 이 색으로 위쪽을 칠한다. 오프닝 중에는 꺼 둠.
+  const topCover = make('div', { className: 'top-cover' });
+  const HOME_BROWN = [141, 59, 31];
+  const FACE = '#fffdf8';
+  const MAP_CREAM = '#f4ecdd';
+  let heroRows = null; // 홈 사진의 줄별 평균 색 (홈 폭 기준 px)
+  const heroImg = new Image();
+  heroImg.src = 'assets/images/madrid-metropolis.jpg';
+  const sampleHero = (img, width) => {
+    const h = Math.round(img.naturalHeight * width / img.naturalWidth);
+    const c = document.createElement('canvas');
+    c.width = 24; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 24, h);
+    const px = g.getImageData(0, 0, 24, h).data;
+    heroRows = [];
+    for (let y = 0; y < h; y++) {
+      let r = 0, gg = 0, b = 0;
+      for (let x = 0; x < 24; x++) { const i = (y * 24 + x) * 4; r += px[i]; gg += px[i + 1]; b += px[i + 2]; }
+      heroRows.push([r / 24, gg / 24, b / 24]);
+    }
+  };
+  // .hero 배경과 같은 계산: 사진 위에 150px부터 갈색이 덮이기 시작해 350px에서 완전히 갈색
+  const heroColor = (y) => {
+    const a = y < 150 ? 0 : y < 285 ? 0.86 * (y - 150) / 135 : y < 350 ? 0.86 + 0.14 * (y - 285) / 65 : 1;
+    const p = heroRows?.[Math.max(0, Math.round(y))] || HOME_BROWN;
+    return p.map((v, i) => Math.round(v * (1 - a) + HOME_BROWN[i] * a));
+  };
+  let lastTop = '';
+  const paintTop = (color) => {
+    if (color === lastTop) return;
+    lastTop = color;
+    topCover.style.backgroundColor = color;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+    document.documentElement.style.backgroundColor = color;
+  };
+  const trackTopColor = () => {
+    requestAnimationFrame(trackTopColor);
+    const on = document.body.classList.contains('trip-on');
+    topCover.hidden = !on;
+    if (!on) { if (lastTop) { lastTop = ''; document.documentElement.style.backgroundColor = ''; } return; }
+    if (home && !home.hidden) {
+      if (!heroRows && heroImg.complete && heroImg.naturalWidth) sampleHero(heroImg, home.clientWidth);
+      // 띠 바로 아래에 보이는 홈 내용의 색 (홈은 화면 맨 위에서 시작)
+      const y = home.querySelector('.home-scroll').scrollTop + topCover.getBoundingClientRect().height;
+      paintTop(`rgb(${heroColor(y).join(',')})`);
+    } else {
+      // 일정판을 위로 끝까지 올리면 판 색, 아니면 지도 색
+      const top = sheet.hidden ? Infinity : sheet.getBoundingClientRect().top;
+      paintTop(top <= topCover.getBoundingClientRect().bottom + 1 ? FACE : MAP_CREAM);
+    }
   };
 
   // ---------- 여행 홈 ----------
   let home = null;
-  // 사파리 위쪽 주소 영역 색: 홈에서는 홈과 같은 갈색, 일정 화면에서는 크림색
-  const HOME_BROWN = '#8d3b1f';
-  const barColor = (atHome) => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', atHome ? HOME_BROWN : '#f4ecdd');
-    document.documentElement.style.backgroundColor = atHome ? HOME_BROWN : '';
-  };
   const setHome = (on) => {
     if (!home) return;
     home.hidden = !on;
-    barColor(on);
     sheet.inert = on;
     tools.inert = on;
     document.body.classList.toggle('home-on', on);
@@ -447,7 +512,6 @@
     daybar.hidden = false;
     home.classList.add('enter');
     home.hidden = false;
-    barColor(true);
     markDay();
     return true;
   };
@@ -460,7 +524,6 @@
     replayMini.hidden = true;
     tools.hidden = true;
     daybar.classList.remove('enter');
-    barColor(false);
     if (home) { home.hidden = true; home.classList.remove('enter'); sheet.inert = false; tools.inert = false; document.body.classList.remove('home-on'); }
     if (window.Opening?.map) { clearPins(); showFlightRoute(true); }
   };
