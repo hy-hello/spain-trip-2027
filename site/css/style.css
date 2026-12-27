@@ -180,8 +180,209 @@ html, body {
 .maplibregl-ctrl-attrib a { color: var(--muted) !important; }
 .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
+/* ===== 날짜별 일정 화면 (03-specs/02-day-view.md) ===== */
+
+/* 제목 옆 작은 비행기 버튼: 오프닝 다시 보기 */
+.replay-mini {
+  position: fixed;
+  top: calc(var(--safe-top) + 26px);
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border: 1px solid rgba(232, 194, 122, 0.35);
+  border-radius: 50%;
+  background: var(--card);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--gold);
+  cursor: pointer;
+}
+.replay-mini svg { display: block; width: 100%; height: 100%; transform: rotate(45deg); }
+.replay-mini[hidden] { display: none; }
+.trip-on .title { padding-right: 76px; }
+
+/* 맨 아래 날짜 버튼 */
+.daybar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px calc(var(--safe-bottom) + 10px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: rgba(11, 11, 12, 0.96);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  animation: rise 0.5s ease both;
+}
+.daybar::-webkit-scrollbar { display: none; }
+.daybar[hidden] { display: none; }
+
+.day-chip {
+  flex: 1 0 52px;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.day-chip b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.day-chip span { font-size: 12px; color: var(--muted); }
+.day-chip.on { background: var(--gold); border-color: var(--gold); color: #141414; }
+.day-chip.on span { color: rgba(20, 20, 20, 0.7); }
+
+/* 아래에서 올라오는 일정판 (날짜 버튼 바로 위) */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + 72px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  height: 40vh;
+  border-radius: 22px 22px 0 0;
+  background: rgba(16, 16, 18, 0.9);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 0;
+  transition: height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: rise 0.5s ease both;
+}
+.sheet.dragging { transition: none; }
+.sheet[hidden] { display: none; }
+
+.sheet-head {
+  flex: none;
+  padding: 10px 20px 12px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.handle {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 10px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.day-n { margin: 0; font-size: 13px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.day-theme { margin: 2px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+
+/* 하루 타임라인 */
+.timeline {
+  flex: 1;
+  margin: 0;
+  padding: 4px 16px 20px 12px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px 28px 1fr;
+  column-gap: 10px;
+  align-items: start;
+  padding: 10px 8px;
+  border-radius: 12px;
+}
+/* 점들을 잇는 세로선 */
+.item::before {
+  content: "";
+  position: absolute;
+  left: calc(8px + 52px + 10px + 13.5px);
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.item:first-child::before { top: 22px; }
+.item:last-child::before { bottom: calc(100% - 22px); }
+
+.time { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.time b { font-size: 14px; font-weight: 600; }
+.time small { font-size: 12px; color: var(--muted); }
+
+.mark { position: relative; z-index: 1; justify-self: center; }
+.mark.num {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #141414;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mark.dot {
+  width: 9px;
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #4a4a4e;
+  box-shadow: 0 0 0 4px rgba(16, 16, 18, 0.9);
+}
+
+.body { min-width: 0; }
+.text { margin: 0; font-size: 15px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.memo { margin: 3px 0 0; font-size: 12.5px; color: var(--gold); }
+
+.item.has-place { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.item.has-place:active, .item.active { background: rgba(232, 194, 122, 0.08); }
+
+/* 지도 위 번호 핀 */
+.num-pin {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid #0b0b0c;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #141414;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.num-pin.active { transform: scale(1.25); box-shadow: 0 0 0 4px rgba(232, 194, 122, 0.35), 0 2px 10px rgba(0, 0, 0, 0.6); }
+
+@keyframes rise {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* 일정 화면에서는 지도 출처 (i) 버튼을 오른쪽 위(비행기 버튼 아래)로 옮김 */
+.trip-on .maplibregl-ctrl-bottom-left {
+  top: calc(var(--safe-top) + 78px);
+  bottom: auto;
+  left: auto;
+  right: 6px;
+}
+
 /* 휴대폰 '동작 줄이기' 설정 */
 @media (prefers-reduced-motion: reduce) {
   .title, .plane-shape { transition: none; }
-  .pin::after, .notice { animation: none; }
+  .pin::after, .notice, .daybar, .sheet { animation: none; }
+  .sheet { transition: none; }
 }

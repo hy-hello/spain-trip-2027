@@ -72,11 +72,12 @@
   // 지도 글씨를 한국어로 (한국어 이름이 없으면 원래 이름)
   const useKoreanLabels = () => {
     for (const layer of map.getStyle().layers) {
-      if (layer.type !== 'symbol' || !map.getLayoutProperty(layer.id, 'text-field')) continue;
+      if (layer.type !== 'symbol') continue;
       if (/^(road_oneway|highway_name)/.test(layer.id)) {
-        map.setLayoutProperty(layer.id, 'visibility', 'none'); // 깔끔하게: 도로 글씨 숨김
+        map.setLayoutProperty(layer.id, 'visibility', 'none'); // 깔끔하게: 도로 글씨·일방통행 화살표 숨김
         continue;
       }
+      if (!map.getLayoutProperty(layer.id, 'text-field')) continue;
       map.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:ko'], ['get', 'name']]);
     }
   };
@@ -148,16 +149,24 @@
     madDot.remove();
     showPlaceLabels(true);
     map.jumpTo({ center: MADRID, zoom: MADRID_ZOOM, padding: finalPadding() });
-    noticeEl.hidden = hasKey;
-    madridPin.addTo(map);
     titleEl.classList.add('show');
     skipBtn.hidden = true;
-    replayBtn.hidden = false;
     map.dragPan.enable();
     map.touchZoomRotate.enable();
     map.touchZoomRotate.disableRotation();
     map.scrollZoom.enable();
     map.doubleClickZoom.enable();
+
+    // 열쇠로 일정이 풀렸으면 일정 화면, 아니면 가운데 안내 (03-specs/03-private-details.md)
+    const id = runId;
+    window.Trip.whenReady.then((data) => {
+      if (id !== runId) return;
+      if (data) return window.Trip.show(data);
+      madridPin.addTo(map);
+      noticeEl.hidden = false;
+      replayBtn.hidden = false;
+      if (hasKey) map.easeTo({ padding: { top: 0, bottom: 240, left: 0, right: 0 }, duration: 500 });
+    });
   };
 
   const play = async () => {
@@ -165,6 +174,7 @@
     const alive = () => id === runId;
 
     // 처음 상태로 되돌림
+    window.Trip.hide();
     map.stop();
     ['dragPan', 'touchZoomRotate', 'scrollZoom', 'doubleClickZoom'].forEach((h) => map[h].disable());
     noticeEl.hidden = true;
@@ -209,6 +219,8 @@
 
     finish();
   };
+
+  window.Opening = { map, replay: play };
 
   skipBtn.addEventListener('click', () => { runId++; finish(); });
   replayBtn.addEventListener('click', play);
