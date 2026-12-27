@@ -9,9 +9,7 @@
   const retry = document.getElementById('retry');
   const mapStatus = document.getElementById('map-status');
   const arc = document.getElementById('arc');
-  const trail = document.getElementById('trail');
   const plane = document.getElementById('aircraft');
-  trail.setAttribute('d', arc.getAttribute('d'));
   const length = arc.getTotalLength();
   const draw = (progress) => {
     const d = progress * length;
@@ -22,10 +20,9 @@
     plane.style.left = (pos.x / 520) * 100 + '%';
     plane.style.top = (pos.y / 160) * 100 + '%';
     plane.style.transform = 'translate(-50%,-50%) rotate(' + angle + 'deg)';
-    trail.style.strokeDashoffset = 1 - progress;
   };
 
-  const MIN_MS = 2000;
+  const MIN_MS = 3500; // 준비가 빨리 끝나도 비행은 최소 3.5초 (2026-12-27 사용자 요청)
   const MAP_WAIT_MS = 9000;
   let mapReady = false;
   const fly = () => {

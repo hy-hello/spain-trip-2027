@@ -32,8 +32,6 @@
     .route-frame svg { display: block; width: 100%; overflow: visible; }
     .route-frame .flight-path { stroke: currentColor; fill: none; stroke-linecap: round; }
     #arc { vector-effect: non-scaling-stroke; }
-    #trail { stroke-width: 3.6; }
-    @media (min-width: 540px) and (min-height: 521px) { #trail { stroke-width: 2; } }
     .airport {
       position: absolute; width: 8px; height: 8px; border-radius: 50%;
       background: currentColor; box-shadow: 0 0 0 4px #e8c27a3d; transform: translate(-50%, -50%);
@@ -73,8 +71,7 @@
     <div class="route-frame">
       <svg viewBox="0 0 520 160" aria-hidden="true">
         <image id="world" x="-706" y="-398" width="1440" height="1440"/>
-        <path class="flight-path" id="arc" d="M520 160L511 149 502 137 493 125 482 113 471 101 459 89 446 77 431 65 416 53 399 42 380 32 361 22 340 14 317 8 294 3 270 0 246 0 222 2 199 6 176 12 154 19 134 28 115 38 98 49 82 61 67 73 54 85 41 97 30 109 19 121 9 133 0 145" stroke-width="1.6" stroke-dasharray="2 5" opacity=".55"/>
-        <path class="flight-path" id="trail" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+        <path class="flight-path" id="arc" d="M520 160L511 149 502 137 493 125 482 113 471 101 459 89 446 77 431 65 416 53 399 42 380 32 361 22 340 14 317 8 294 3 270 0 246 0 222 2 199 6 176 12 154 19 134 28 115 38 98 49 82 61 67 73 54 85 41 97 30 109 19 121 9 133 0 145" stroke-width="1.8" stroke-dasharray="2 5" opacity=".85"/>
       </svg>
       <div class="airport icn"><span><b>ICN</b>인천</span></div>
       <div class="airport mad"><span><b>MAD</b>마드리드</span></div>
@@ -138,7 +135,7 @@
   <script src="js/trip.js?v=20261227v"></script>
   <script src="js/home.js?v=20261227u"></script>
   <script src="js/info.js?v=20261227u"></script>
-  <script src="js/flight.js?v=20261227v"></script>
+  <script src="js/flight.js?v=20261227w"></script>
   <script src="js/opening.js?v=20261227v"></script>
 </body>
 </html>
