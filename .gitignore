@@ -6,6 +6,10 @@
 guide.md
 CLAUDE.md
 CLAUDE.local.md
+
+# 열쇠와 가족용 링크: 절대 올리지 않음
+keys.local.md
+*.local.md
 .claude/
 
 # 컴퓨터가 자동으로 만드는 파일
